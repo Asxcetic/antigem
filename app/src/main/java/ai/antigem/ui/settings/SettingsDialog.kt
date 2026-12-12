@@ -1,5 +1,7 @@
 package ai.antigem.ui.settings
 
+import ai.antigem.ui.components.iconRes
+
 import ai.antigem.theme.pageWallpaper
 import ai.antigem.theme.chatPartBackground
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -1278,8 +1280,8 @@ private fun MainSettingsMenu(
     val appContext = LocalContext.current
     // read again whenever the main page comes back (it leaves the composition while a page is open)
     val filePickerOn = remember { ai.antigem.data.files.AntiGemDocumentsProvider.isEnabled(appContext) }
-    fun row(section: SettingsSection, icon: ImageVector, tint: Color, value: String? = null, valueColor: Color? = null) =
-        SettingsRowItem(icon, tint, section.title, value, valueColor) { onNavigate(section) }
+    fun row(section: SettingsSection, icon: ImageVector, tint: Color, value: String? = null, valueColor: Color? = null, iconRes: Int? = null) =
+        SettingsRowItem(icon, tint, section.title, value, valueColor, iconRes) { onNavigate(section) }
 
     val (serverValue, serverColor) = when {
         isServerOnline && isBridgeOnline -> L.settings.dialog.online to QuotaGreen
@@ -1389,15 +1391,15 @@ private fun MainSettingsMenu(
                     else -> L.common.antigravity
                 }),
                 if (agyOn) row(SettingsSection.ANTIGRAVITY, Icons.Outlined.RocketLaunch, GeminiBlue,
-                    if (activeMcp > 0) "$activeMcp MCP" else null) else null,
-                if (claude != null && claudeOn) row(SettingsSection.CLAUDE, Icons.Outlined.AutoAwesome, ClaudeAccent, claudeValue, claudeColor) else null,
+                    if (activeMcp > 0) "$activeMcp MCP" else null, iconRes = ai.antigem.domain.model.AgentKind.AGY.iconRes()) else null,
+                if (claude != null && claudeOn) row(SettingsSection.CLAUDE, Icons.Outlined.AutoAwesome, ClaudeAccent, claudeValue, claudeColor, iconRes = ai.antigem.domain.model.AgentKind.CLAUDE.iconRes()) else null,
                 if (openCode != null && openCodeOn) row(SettingsSection.OPENCODE, Icons.Outlined.Code, ai.antigem.ui.components.OpenCodeAccent, openCodeState?.label,
-                    if (openCodeState == ai.antigem.data.agent.opencode.OpenCodeState.READY) QuotaGreen else c.warning) else null,
+                    if (openCodeState == ai.antigem.data.agent.opencode.OpenCodeState.READY) QuotaGreen else c.warning, iconRes = ai.antigem.domain.model.AgentKind.OPENCODE.iconRes()) else null,
                 if (codex != null && codexOn) row(SettingsSection.CODEX, Icons.Outlined.Terminal, ai.antigem.ui.components.CodexAccent, codexState?.label,
-                    if (codexState == ai.antigem.data.agent.codex.CodexState.READY) QuotaGreen else c.warning) else null,
+                    if (codexState == ai.antigem.data.agent.codex.CodexState.READY) QuotaGreen else c.warning, iconRes = ai.antigem.domain.model.AgentKind.CODEX.iconRes()) else null,
                 if (dsh != null && dshOn) row(SettingsSection.DSH, Icons.Outlined.Terminal, ai.antigem.ui.components.DshAccent, dshState?.label,
-                    if (dshState == ai.antigem.data.agent.dsh.DshState.READY) QuotaGreen else c.warning) else null,
-                if (localOn) row(SettingsSection.LOCAL, Icons.Outlined.Memory, ai.antigem.ui.components.LocalAccent) else null,
+                    if (dshState == ai.antigem.data.agent.dsh.DshState.READY) QuotaGreen else c.warning, iconRes = ai.antigem.domain.model.AgentKind.DSH.iconRes()) else null,
+                if (localOn) row(SettingsSection.LOCAL, Icons.Outlined.Memory, ai.antigem.ui.components.LocalAccent, iconRes = ai.antigem.domain.model.AgentKind.LOCAL.iconRes()) else null,
                 row(SettingsSection.TEAMS, Icons.Outlined.Groups, c.accentIndigo),
                 row(SettingsSection.JARVIS, Icons.Outlined.RecordVoiceOver, c.accentTeal, if (jarvisOn) L.common.on else L.common.off,
                     if (jarvisOn) QuotaGreen else null)

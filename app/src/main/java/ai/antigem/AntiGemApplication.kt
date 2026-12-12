@@ -2,12 +2,19 @@ package ai.antigem
 
 import android.app.Application
 import android.content.Context
+import android.util.Log
 import ai.antigem.data.adb.AdbConnectManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import ai.antigem.data.updater.PluginUpdateCheckWorker
 import ai.antigem.data.updater.UpdateCheckWorker
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work.Configuration.Provider {
+    private val appStartupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     /**
      * WorkManager sets itself up from this on its first use (its startup provider entry is removed in the manifest).
      * Android sometimes creates the app without running the startup providers first (seen when it started the
@@ -117,24 +124,27 @@ class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work
         ai.antigem.ui.components.pet.pack.PackPower.start(this)
         // the app language (Settings → Language), from its cache, before the first screen draws
         ai.antigem.i18n.LanguageManager.init(this)
-        UpdateCheckWorker.schedule(this)
-        PluginUpdateCheckWorker.schedule(this)
-        // mini app reminders and exact-time tasks: alarms again (Android may have dropped them), off the main thread
-        ai.antigem.data.miniapps.MiniAppScheduler.rearmAsync(this)
-        Thread { ai.antigem.ui.miniapps.MiniAppShortcuts.migrate(this) }.start()
-        // Reconnects adb when Wireless debugging turns back on (it gets a new port every time)
-        AdbConnectManager.init(this)
-        // ADB / Shizuku / root: which one Android Automation uses, and Shizuku's binder listeners
-        ai.antigem.data.adb.DeviceAccess.init(this)
-        // the rooted Ubuntu chroot runtime: its installs and which one is in use (no root call here)
+        // the rooted Ubuntu chroot runtime: lightweight prefs read (no root call here)
         ai.antigem.data.local.chroot.ChrootManager.init(this)
-        // the normal APK installed over the chroot one: back to AntiGem's environment (the chroot can't run here)
-        ai.antigem.data.local.chroot.ChrootManager.leaveIfNotInThisBuild(this)
-        ai.antigem.data.ssh.SshSessionFactory.init(this)
-        // Connect to PC: the paired PCs and the one in use (AuthPreferences reads the latter on its own too)
-        ai.antigem.data.pc.PcConnect.init(this)
-        // the cloud project new Antigravity chats start in (Remote Agents), before the first chat is created
-        ai.antigem.data.agent.agy.AgyCloud.init(this)
+        // mini app reminders and exact-time tasks: alarms again, off the main thread
+        ai.antigem.data.miniapps.MiniAppScheduler.rearmAsync(this)
+        // Non-first-frame subsystems (WorkManager SQLite DB, shortcut migration, ADB/Shizuku/SSH/PC/Chroot
+        // cleanup, AgyCloud prefs) run off the main thread so cold launch stays fast on older/slower phones.
+        val app = this
+        appStartupScope.launch {
+            fun safeInit(name: String, block: () -> Unit) {
+                runCatching(block).onFailure { Log.w("AntiGemApp", "Deferred startup $name failed", it) }
+            }
+            safeInit("UpdateCheckWorker") { UpdateCheckWorker.schedule(app) }
+            safeInit("PluginUpdateCheckWorker") { PluginUpdateCheckWorker.schedule(app) }
+            safeInit("MiniAppShortcuts") { ai.antigem.ui.miniapps.MiniAppShortcuts.migrate(app) }
+            safeInit("AdbConnectManager") { AdbConnectManager.init(app) }
+            safeInit("DeviceAccess") { ai.antigem.data.adb.DeviceAccess.init(app) }
+            safeInit("ChrootLeave") { ai.antigem.data.local.chroot.ChrootManager.leaveIfNotInThisBuild(app) }
+            safeInit("SshSessionFactory") { ai.antigem.data.ssh.SshSessionFactory.init(app) }
+            safeInit("PcConnect") { ai.antigem.data.pc.PcConnect.init(app) }
+            safeInit("AgyCloud") { ai.antigem.data.agent.agy.AgyCloud.init(app) }
+        }
     }
 }
 

@@ -11,7 +11,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.annotation.DrawableRes
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +40,7 @@ class SettingsRowItem(
     val title: String,
     val value: String? = null,
     val valueColor: Color? = null,
+    @DrawableRes val iconRes: Int? = null,
     val onClick: () -> Unit
 )
 
@@ -102,7 +105,11 @@ private fun SettingsRow(item: SettingsRowItem) {
             Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(item.tint.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(item.icon, null, tint = item.tint, modifier = Modifier.size(19.dp))
+            if (item.iconRes != null) {
+                Icon(ImageVector.vectorResource(item.iconRes), null, tint = item.tint, modifier = Modifier.size(19.dp))
+            } else {
+                Icon(item.icon, null, tint = item.tint, modifier = Modifier.size(19.dp))
+            }
         }
         Spacer(Modifier.width(14.dp))
         Text(
@@ -121,7 +128,7 @@ private fun SettingsRow(item: SettingsRowItem) {
             )
         }
         Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
+            Icons.AutoMirrored.Rounded.KeyboardArrowRight, null,
             tint = onSurface.copy(alpha = 0.35f), modifier = Modifier.padding(start = 2.dp).size(20.dp)
         )
     }

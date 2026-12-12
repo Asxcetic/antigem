@@ -18,9 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -133,16 +130,6 @@ val CenteredAbovePinnedLast: Arrangement.Vertical = object : Arrangement.Vertica
     }
 }
 
-/** The letters on an agent's badge; On-device has a phone instead (no brand name to shorten). */
-private fun AgentKind.badgeLetters(): String? = when (this) {
-    AgentKind.AGY -> "AGY"
-    AgentKind.CLAUDE -> "CC"
-    AgentKind.OPENCODE -> "OC"
-    AgentKind.CODEX -> "CX"
-    AgentKind.LOCAL -> null
-    AgentKind.DSH -> "DS"
-}
-
 @Composable
 private fun AgentBadge(
     agent: AgentKind,
@@ -180,13 +167,12 @@ private fun AgentBadge(
                         .clip(CircleShape)
                         .background(if (isSelected) accent else accent.copy(alpha = 0.14f))
                 ) {
-                    val letters = agent.badgeLetters()
                     val tint = if (isSelected) Color.White else accent
-                    if (letters != null) {
-                        Text(text = letters, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = tint, maxLines = 1)
-                    } else {
-                        Icon(imageVector = Icons.Outlined.PhoneAndroid, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
-                    }
+                    AgentIcon(
+                        agent = agent,
+                        tint = tint,
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
                 statusColor?.let { dot ->
                     // the dot sits on the circle's edge, cut out of it by a ring of the page's color
