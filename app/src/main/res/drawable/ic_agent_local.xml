@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Local LLM: precision on-device processor core -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9,2.5L11,2.5L11,5L9,5ZM13,2.5L15,2.5L15,5L13,5ZM9,19L11,19L11,21.5L9,21.5ZM13,19L15,19L15,21.5L13,21.5ZM2.5,9L5,9L5,11L2.5,11ZM2.5,13L5,13L5,15L2.5,15ZM19,9L21.5,9L21.5,11L19,11ZM19,13L21.5,13L21.5,15L19,15Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M7,5.5L17,5.5C17.83,5.5 18.5,6.17 18.5,7L18.5,17C18.5,17.83 17.83,18.5 17,18.5L7,18.5C6.17,18.5 5.5,17.83 5.5,17L5.5,7C5.5,6.17 6.17,5.5 7,5.5ZM7.5,7.5L7.5,16.5L16.5,16.5L16.5,7.5Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9.5,9.5L14.5,9.5L14.5,14.5L9.5,14.5Z" />
+</vector>

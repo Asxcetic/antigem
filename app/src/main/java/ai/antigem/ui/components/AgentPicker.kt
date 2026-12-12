@@ -128,7 +128,7 @@ fun AgentPicker(
     ) {
         Box(
             modifier = Modifier
-                .liquidGlass(shape = RoundedCornerShape(26.dp), elevated = true)
+                .premiumSurface(shape = RoundedCornerShape(26.dp), elevated = true)
                 .bouncyHorizontalScroll(rememberScrollState())
                 .padding(horizontal = 8.dp, vertical = 8.dp)
         ) {
@@ -285,25 +285,12 @@ private fun AgentBadge(
                         shape = CircleShape
                     )
             ) {
-                val letters = agent.badgeLetters()
                 val tint = if (isSelected) Color.White else accent
-                if (letters != null) {
-                    Text(
-                        text = letters,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.2.sp,
-                        color = tint,
-                        maxLines = 1
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Outlined.PhoneAndroid,
-                        contentDescription = null,
-                        tint = tint,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
+                AgentIcon(
+                    agent = agent,
+                    tint = tint,
+                    modifier = Modifier.size(21.dp)
+                )
             }
             statusColor?.let { dot ->
                 Box(

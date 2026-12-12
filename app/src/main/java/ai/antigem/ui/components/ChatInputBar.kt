@@ -35,11 +35,11 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ImageNotSupported
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -784,7 +784,7 @@ fun ChatInputBar(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = if (isRecordingPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                    imageVector = if (isRecordingPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
                                     contentDescription = if (isRecordingPaused) L.components.chatInputBar.resume else L.common.pause,
                                     tint = if (isRecordingPaused) ai.antigem.theme.AppColors.warning else MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(17.dp)
@@ -819,7 +819,7 @@ fun ChatInputBar(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Default.Stop,
+                                    imageVector = Icons.Rounded.Stop,
                                     contentDescription = L.components.chatInputBar.stopAttach,
                                     tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(17.dp)
@@ -838,7 +838,7 @@ fun ChatInputBar(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Default.ArrowUpward,
+                                    imageVector = Icons.Rounded.ArrowUpward,
                                     contentDescription = L.components.chatInputBar.sendVoiceNote,
                                     tint = Color.White,
                                     modifier = Modifier.size(18.dp)
@@ -902,7 +902,7 @@ fun ChatInputBar(
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
-                                                imageVector = if (isDictationPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                                imageVector = if (isDictationPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
                                                 contentDescription = if (isDictationPaused) L.components.chatInputBar.resume else L.common.pause,
                                                 tint = if (isDictationPaused) ai.antigem.theme.AppColors.warning else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(15.dp)
@@ -921,7 +921,7 @@ fun ChatInputBar(
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
-                                                imageVector = Icons.Default.Stop,
+                                                imageVector = Icons.Rounded.Stop,
                                                 contentDescription = L.common.stop,
                                                 tint = ai.antigem.theme.AppColors.danger,
                                                 modifier = Modifier.size(15.dp)
@@ -1345,7 +1345,7 @@ fun ChatInputBar(
 
                                     Spacer(modifier = Modifier.width(2.dp))
                                     Icon(
-                                        imageVector = Icons.Default.KeyboardArrowDown,
+                                        imageVector = Icons.Rounded.KeyboardArrowDown,
                                         contentDescription = L.components.chatInputBar.switchModel,
                                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                                         modifier = Modifier.size(14.dp)
@@ -1417,7 +1417,7 @@ fun ChatInputBar(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        imageVector = Icons.Default.Stop,
+                                        imageVector = Icons.Rounded.Stop,
                                         contentDescription = L.common.stop,
                                         tint = Color.White,
                                         modifier = Modifier.size(18.dp)
@@ -1465,7 +1465,7 @@ fun ChatInputBar(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        imageVector = Icons.Default.ArrowUpward,
+                                        imageVector = Icons.Rounded.ArrowUpward,
                                         contentDescription = L.common.send,
                                         tint = if (sendBlocked) ai.antigem.theme.AppColors.textSecondary else if (isBackgroundActive) ai.antigem.theme.AppColors.onBackground else Color.White,
                                         modifier = Modifier.size(19.dp)
@@ -1483,7 +1483,7 @@ fun ChatInputBar(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        imageVector = Icons.Default.ArrowUpward,
+                                        imageVector = Icons.Rounded.ArrowUpward,
                                         contentDescription = L.common.send,
                                         tint = ai.antigem.theme.AppColors.textSecondary,
                                         modifier = Modifier.size(19.dp)

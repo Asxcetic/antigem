@@ -32,25 +32,25 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.AddComment
-import androidx.compose.material.icons.automirrored.filled.CallSplit
+import androidx.compose.material.icons.automirrored.rounded.CallSplit
 import androidx.compose.material.icons.automirrored.outlined.Login
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.outlined.AppShortcut
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.filled.PowerSettingsNew
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Public
@@ -512,7 +512,7 @@ fun ChatHistoryDrawer(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.PowerSettingsNew,
+                        imageVector = Icons.Rounded.PowerSettingsNew,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(24.dp)
@@ -595,7 +595,7 @@ fun ChatHistoryDrawer(
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.PowerSettingsNew,
+                        imageVector = Icons.Rounded.PowerSettingsNew,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp)
                     )
@@ -685,7 +685,7 @@ fun ChatHistoryDrawer(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.PowerSettingsNew,
+                        imageVector = Icons.Rounded.PowerSettingsNew,
                         contentDescription = L.drawer.chatHistoryDrawer.exitApp,
                         tint = MaterialTheme.colorScheme.error.copy(alpha = 0.75f),
                         modifier = Modifier.size(19.dp)
@@ -694,7 +694,7 @@ fun ChatHistoryDrawer(
 
                 // Direct Search button in header (New Chat sits in the bottom-right thumb zone)
                 HeaderIcon(
-                    Icons.Default.Search,
+                    Icons.Rounded.Search,
                     L.common.search,
                     active = isSearchActive || searchQuery.isNotBlank(),
                     onClick = { isSearchActive = !isSearchActive }
@@ -703,7 +703,7 @@ fun ChatHistoryDrawer(
                 // ⋮: search, workspace grouping, archive. Tinted while grouping or the archive is on (both hidden in it)
                 Box {
                     var headerMenu by remember { mutableStateOf(false) }
-                    HeaderIcon(Icons.Default.MoreVert, L.common.options, active = groupByWorkspace || showArchived) { headerMenu = true }
+                    HeaderIcon(Icons.Rounded.MoreVert, L.common.options, active = groupByWorkspace || showArchived) { headerMenu = true }
                     DropdownMenu(
                         expanded = headerMenu,
                         onDismissRequest = { headerMenu = false },
@@ -725,11 +725,11 @@ fun ChatHistoryDrawer(
                                 }
                             )
                         }
-                        MenuItem(Icons.Default.Search, L.common.search, active = isSearchActive || searchQuery.isNotBlank()) {
+                        MenuItem(Icons.Rounded.Search, L.common.search, active = isSearchActive || searchQuery.isNotBlank()) {
                             isSearchActive = true
                         }
                         MenuItem(
-                            if (groupByWorkspace) Icons.Default.Folder else Icons.Outlined.FolderOpen,
+                            if (groupByWorkspace) Icons.Rounded.Folder else Icons.Outlined.FolderOpen,
                             if (groupByWorkspace) L.drawer.chatHistoryDrawer.disableWorkspaceGrouping else L.drawer.chatHistoryDrawer.groupByWorkspace,
                             active = groupByWorkspace
                         ) { onToggleGroupByWorkspace(!groupByWorkspace) }
@@ -772,7 +772,7 @@ fun ChatHistoryDrawer(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Search,
+                            imageVector = Icons.Rounded.Search,
                             contentDescription = null,
                             tint = if (searchQuery.isNotBlank()) ClaudeTerracotta else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                             modifier = Modifier.size(18.dp)
@@ -813,7 +813,7 @@ fun ChatHistoryDrawer(
                             modifier = Modifier.a11yMinTouchTarget(LocalTalkBackOn.current).size(34.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Tune,
+                                imageVector = Icons.Rounded.Tune,
                                 contentDescription = L.drawer.chatHistoryDrawer.advancedSearch,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                                 modifier = Modifier.size(17.dp)
@@ -829,7 +829,7 @@ fun ChatHistoryDrawer(
                             modifier = Modifier.a11yMinTouchTarget(LocalTalkBackOn.current).size(32.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Close,
+                                imageVector = Icons.Rounded.Close,
                                 contentDescription = L.common.close,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                                 modifier = Modifier.size(16.dp)
@@ -882,34 +882,49 @@ fun ChatHistoryDrawer(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val allItems = buildList {
-                        add(null to L.drawer.chatHistoryDrawer.all)
-                        visibleAgents.forEach { agent ->
-                            val label = when (agent) {
-                                ai.antigem.domain.model.AgentKind.AGY -> L.common.antigravity
-                                ai.antigem.domain.model.AgentKind.CLAUDE -> L.common.claude
-                                ai.antigem.domain.model.AgentKind.OPENCODE -> L.drawer.chatHistoryDrawer.opencode
-                                ai.antigem.domain.model.AgentKind.CODEX -> L.common.codex
-                                ai.antigem.domain.model.AgentKind.LOCAL -> L.common.onDevice
-                                ai.antigem.domain.model.AgentKind.DSH -> L.common.deepseekHarness
+                    val allItems = remember(visibleAgents) {
+                        buildList {
+                            add(null to L.drawer.chatHistoryDrawer.all)
+                            visibleAgents.forEach { agent ->
+                                val label = when (agent) {
+                                    ai.antigem.domain.model.AgentKind.AGY -> L.common.antigravity
+                                    ai.antigem.domain.model.AgentKind.CLAUDE -> L.common.claude
+                                    ai.antigem.domain.model.AgentKind.OPENCODE -> L.drawer.chatHistoryDrawer.opencode
+                                    ai.antigem.domain.model.AgentKind.CODEX -> L.common.codex
+                                    ai.antigem.domain.model.AgentKind.LOCAL -> L.common.onDevice
+                                    ai.antigem.domain.model.AgentKind.DSH -> L.common.deepseekHarness
+                                }
+                                add(agent to label)
                             }
-                            add(agent to label)
                         }
                     }
                     allItems.forEach { (agent, label) ->
                         val selected = !jarvisFilter && agentFilter == agent
                         val accent = agent?.accent() ?: ClaudeTerracotta
-                        Text(
-                            text = label,
-                            fontSize = 11.5.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (selected) accent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        val contentColor = if (selected) accent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(if (selected) accent.copy(alpha = 0.14f) else Color.Transparent)
                                 .selectable(selected = selected, role = Role.RadioButton) { jarvisFilter = false; agentFilter = agent }
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
+                        ) {
+                            if (agent != null) {
+                                ai.antigem.ui.components.AgentIcon(
+                                    agent = agent,
+                                    tint = contentColor,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
+                            Text(
+                                text = label,
+                                fontSize = 11.5.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = contentColor
+                            )
+                        }
                     }
                     if (jarvisEnabled) {
                         val jarvisAccent = ai.antigem.ui.jarvis.Cyan
@@ -1143,7 +1158,7 @@ fun ChatHistoryDrawer(
                                                 imageVector = when (groupName) {
                                                     PINNED_GROUP -> Icons.Outlined.PushPin
                                                     "General" -> Icons.Outlined.Public
-                                                    else -> Icons.Default.Folder
+                                                    else -> Icons.Rounded.Folder
                                                 },
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
@@ -1180,7 +1195,7 @@ fun ChatHistoryDrawer(
                                             if (chats.size > 5) {
                                                 Spacer(modifier = Modifier.weight(1f))
                                                 Icon(
-                                                    imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                                    imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
                                                     contentDescription = null,
                                                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                                                     modifier = Modifier.size(16.dp)
@@ -1258,7 +1273,7 @@ fun ChatHistoryDrawer(
                                                 )
                                                 Spacer(modifier = Modifier.width(2.dp))
                                                 Icon(
-                                                    imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                                    imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
                                                     contentDescription = null,
                                                     tint = ClaudeTerracotta,
                                                     modifier = Modifier.size(14.dp)
@@ -1773,7 +1788,7 @@ private fun ChatHistoryItemRow(
         if (isSubagent) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.CallSplit,
+                    imageVector = Icons.AutoMirrored.Rounded.CallSplit,
                     contentDescription = L.drawer.chatHistoryDrawer.subagent,
                     // a selected subagent keeps its agent's colour (white for Antigravity)
                     tint = if (!isSelected) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f) else when (conv.agent) {
@@ -1884,7 +1899,7 @@ private fun ChatHistoryItemRow(
                             )
                             Spacer(modifier = Modifier.width(2.dp))
                             Icon(
-                                imageVector = if (isSubagentsExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                imageVector = if (isSubagentsExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
                                 contentDescription = if (isSubagentsExpanded) L.drawer.chatHistoryDrawer.collapseSubagents else L.drawer.chatHistoryDrawer.expandSubagents,
                                 tint = if (isSubagentsExpanded) ClaudeTerracotta else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(13.dp)
@@ -2103,7 +2118,7 @@ internal fun chatActionGroups(
         })
     }
     val more = buildList {
-        if (!conv.readOnly) add(action(Icons.AutoMirrored.Filled.CallSplit, L.drawer.chatHistoryDrawer.forkConversation, ClaudeTerracotta) {
+        if (!conv.readOnly) add(action(Icons.AutoMirrored.Rounded.CallSplit, L.drawer.chatHistoryDrawer.forkConversation, ClaudeTerracotta) {
             onForkConversation(conv.id)
         })
         if (isClaudeConv && claudeActions != null && !conv.readOnly) add(action(Icons.Outlined.Refresh, L.drawer.chatHistoryDrawer.restartChat) {
@@ -2117,7 +2132,7 @@ internal fun chatActionGroups(
     }
     // a running subagent is still being written: the bridge refuses to delete it
     val delete = buildList {
-        if (!conv.readOnly || !conv.isRunning) add(action(Icons.Default.Delete, L.drawer.chatHistoryDrawer.deleteConversation2, MaterialTheme.colorScheme.error, danger = true) {
+        if (!conv.readOnly || !conv.isRunning) add(action(Icons.Rounded.Delete, L.drawer.chatHistoryDrawer.deleteConversation2, MaterialTheme.colorScheme.error, danger = true) {
             onRequestDelete(conv)
         })
     }
@@ -2138,7 +2153,7 @@ internal fun DeleteChatDialog(targetConv: Conversation, onDismiss: () -> Unit, o
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.Delete,
+                    imageVector = Icons.Rounded.Delete,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(24.dp)
@@ -2176,7 +2191,7 @@ internal fun DeleteChatDialog(targetConv: Conversation, onDismiss: () -> Unit, o
                 shape = RoundedCornerShape(10.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Delete,
+                    imageVector = Icons.Rounded.Delete,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp)
                 )
@@ -2448,7 +2463,7 @@ fun SearchChatsDialog(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Search,
+                                imageVector = Icons.Rounded.Search,
                                 contentDescription = null,
                                 tint = ClaudeTerracotta,
                                 modifier = Modifier.size(18.dp)
@@ -2474,7 +2489,7 @@ fun SearchChatsDialog(
                         modifier = Modifier.a11yMinTouchTarget(LocalTalkBackOn.current).size(32.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Close,
+                            imageVector = Icons.Rounded.Close,
                             contentDescription = L.common.close,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                             modifier = Modifier.size(18.dp)
@@ -2503,7 +2518,7 @@ fun SearchChatsDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Search,
+                            imageVector = Icons.Rounded.Search,
                             contentDescription = null,
                             tint = if (query.isNotBlank()) ClaudeTerracotta else MaterialTheme.colorScheme.onSurfaceVariant.copy(
                                 alpha = 0.6f
@@ -2539,7 +2554,7 @@ fun SearchChatsDialog(
                                 modifier = Modifier.a11yMinTouchTarget(LocalTalkBackOn.current).size(24.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Close,
+                                    imageVector = Icons.Rounded.Close,
                                     contentDescription = L.common.clear,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(15.dp)
@@ -2627,7 +2642,7 @@ fun SearchChatsDialog(
                                 ) {
                                     if (wsName != "All") {
                                         Icon(
-                                            imageVector = Icons.Default.Folder,
+                                            imageVector = Icons.Rounded.Folder,
                                             contentDescription = null,
                                             tint = if (isSelected) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(
                                                 alpha = 0.6f
@@ -2779,7 +2794,7 @@ fun SearchChatsDialog(
                                                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                                                 ) {
                                                     Icon(
-                                                        imageVector = Icons.Default.Folder,
+                                                        imageVector = Icons.Rounded.Folder,
                                                         contentDescription = null,
                                                         modifier = Modifier.size(11.dp),
                                                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -2867,6 +2882,6 @@ private fun JarvisNewChatRow(
                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), maxLines = 2
             )
         }
-        Icon(Icons.Filled.Add, contentDescription = L.drawer.chatHistoryDrawer.newJarvisChat, tint = accent)
+        Icon(Icons.Rounded.Add, contentDescription = L.drawer.chatHistoryDrawer.newJarvisChat, tint = accent)
     }
 }
