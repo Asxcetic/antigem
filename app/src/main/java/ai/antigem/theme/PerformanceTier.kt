@@ -78,7 +78,7 @@ object PerformanceTierManager {
         }
     }
 
-    fun setMode(newMode: VisualEffectsMode) {
+    fun updateMode(newMode: VisualEffectsMode) {
         mode = newMode
         tier = resolveTier(newMode, hardwareTier)
         val app = appContext ?: return

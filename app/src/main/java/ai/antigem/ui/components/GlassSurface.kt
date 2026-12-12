@@ -121,7 +121,7 @@ object GlassPreferences {
     fun updateTier(newTier: GlassTier) {
         tier = newTier
         enabled = newTier != GlassTier.REDUCED
-        ai.antigem.theme.PerformanceTierManager.setMode(
+        ai.antigem.theme.PerformanceTierManager.updateMode(
             when (newTier) {
                 GlassTier.AUTO -> ai.antigem.theme.VisualEffectsMode.AUTO
                 GlassTier.FULL -> ai.antigem.theme.VisualEffectsMode.HIGH
@@ -137,7 +137,7 @@ object GlassPreferences {
     fun updateEnabled(value: Boolean) {
         enabled = value
         tier = if (value) GlassTier.AUTO else GlassTier.REDUCED
-        ai.antigem.theme.PerformanceTierManager.setMode(
+        ai.antigem.theme.PerformanceTierManager.updateMode(
             if (value) ai.antigem.theme.VisualEffectsMode.AUTO else ai.antigem.theme.VisualEffectsMode.REDUCED
         )
         prefs?.edit()
