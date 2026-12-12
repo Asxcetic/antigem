@@ -1,5 +1,8 @@
 package ai.antigem.ui.settings
 
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+
 import ai.antigem.theme.pageWallpaper
 import ai.antigem.theme.chatPartBackground
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -644,11 +647,13 @@ fun SettingsDialog(
     val cardBg = ai.antigem.theme.AppColors.card
     val cardBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
 
+    val settingsBackdrop = rememberLayerBackdrop()
     // every list in settings bounces at its ends like iOS instead of Android's stretch
+    CompositionLocalProvider(ai.antigem.ui.components.LocalBackdrop provides settingsBackdrop) {
     ai.antigem.ui.components.ProvideBouncyOverscroll {
     // the chat's wallpaper behind Settings too (Settings → Chat wallpaper); the page and its top bar then let it show
     Surface(
-        modifier = Modifier.fillMaxSize().pageWallpaper(),
+        modifier = Modifier.fillMaxSize().layerBackdrop(settingsBackdrop).pageWallpaper(),
         color = chatPartBackground()
     ) {
         Column(
@@ -1240,6 +1245,7 @@ fun SettingsDialog(
         }
     }
     } // ProvideBouncyOverscroll
+    } // LocalBackdrop
 }
 
 /**

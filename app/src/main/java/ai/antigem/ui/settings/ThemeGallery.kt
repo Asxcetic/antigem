@@ -7,11 +7,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Landscape
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -21,24 +25,33 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ai.antigem.theme.AntiGemShapes
 import ai.antigem.theme.AppTheme
 import ai.antigem.theme.BuiltInThemes
 import ai.antigem.theme.ThemeManager
+import ai.antigem.theme.isAppInDarkTheme
 import ai.antigem.theme.themeCardWallpaper
 import ai.antigem.i18n.L
 import ai.antigem.ui.settings.search.searchTarget
 import ai.antigem.ui.settings.search.SearchableSetting
+import ai.antigem.ui.components.GlassPreferences
+import ai.antigem.ui.components.LiquidGlassSettingsSheet
+import ai.antigem.ui.components.LiquidToggle
 import ai.antigem.ui.components.LocalTalkBackOn
 import ai.antigem.ui.components.a11yMinTouchTarget
+import ai.antigem.ui.components.glassCard
+import kotlin.math.roundToInt
 
 /**
  * Settings → Themes: pick the light theme and the dark theme from previews of every built-in and custom theme.
- * Light / Dark / Auto (the mode cards above) decides which of the two shows.
+ * Atop all themes sits the signature Liquid Glass Studio hero (Liquid Porcelain Light + Liquid Obsidian Dark,
+ * live LiquidToggle controls, and the interactive Liquid Glass Optics customizer).
  */
 @Composable
 fun ThemeGallery(cardBg: Color, themeMode: String, onSetThemeMode: (String) -> Unit) {
@@ -47,6 +60,7 @@ fun ThemeGallery(cardBg: Color, themeMode: String, onSetThemeMode: (String) -> U
     val custom = ThemeManager.customThemes
     val all = remember(custom) { ThemeManager.all() }
     var toDelete by remember { mutableStateOf<AppTheme?>(null) }
+    var showGlassSheet by remember { mutableStateOf(false) }
 
     fun pick(t: AppTheme) {
         // a fixed mode switches to the picked theme's side so it shows at once; Auto keeps following the system
@@ -55,19 +69,35 @@ fun ThemeGallery(cardBg: Color, themeMode: String, onSetThemeMode: (String) -> U
         if (themeMode != "SYSTEM" && themeMode != wantMode) onSetThemeMode(wantMode)
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val flagshipLight = remember(all) { all.firstOrNull { it.id == BuiltInThemes.LIQUID_GLASS_LIGHT } }
+    val flagshipDark = remember(all) { all.firstOrNull { it.id == BuiltInThemes.LIQUID_GLASS_DARK } }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Signature Grand Liquid Glass Appearance Hero (atop all themes, works across Light & Dark + all other themes)
+        if (flagshipLight != null && flagshipDark != null) {
+            LiquidGlassHeroCard(
+                flagshipLight = flagshipLight,
+                flagshipDark = flagshipDark,
+                isLightSelected = lightId == flagshipLight.id,
+                isDarkSelected = darkId == flagshipDark.id,
+                onPickLight = { pick(flagshipLight) },
+                onPickDark = { pick(flagshipDark) },
+                onOpenOpticalCustomizer = { showGlassSheet = true }
+            )
+        }
+
         // what shows behind the chat: the theme's wallpaper, none, or the user's picture
         ChatWallpaperCard(cardBg)
         SearchableSetting(
             SettingsSection.THEMES, L.settings.themeGallery.lightTheme, hint = L.settings.themeGallery.usedInLightModeAndBy,
-            keywords = "colors palette day"
+            keywords = "colors palette day liquid porcelain glass"
         ) {
             GalleryHeader(L.settings.themeGallery.lightTheme, L.settings.themeGallery.usedInLightModeAndBy)
         }
         ThemeGrid(all.filter { !it.dark }, lightId, cardBg, ::pick) { toDelete = it }
         SearchableSetting(
             SettingsSection.THEMES, L.settings.themeGallery.darkTheme, hint = L.settings.themeGallery.usedInDarkModeAndBy,
-            keywords = "colors palette night"
+            keywords = "colors palette night liquid obsidian glass"
         ) {
             GalleryHeader(L.settings.themeGallery.darkTheme, L.settings.themeGallery.usedInDarkModeAndBy)
         }
@@ -78,6 +108,10 @@ fun ThemeGallery(cardBg: Color, themeMode: String, onSetThemeMode: (String) -> U
         )
     }
 
+    if (showGlassSheet) {
+        LiquidGlassSettingsSheet(onDismiss = { showGlassSheet = false })
+    }
+
     toDelete?.let { t ->
         AlertDialog(
             onDismissRequest = { toDelete = null },
@@ -86,6 +120,334 @@ fun ThemeGallery(cardBg: Color, themeMode: String, onSetThemeMode: (String) -> U
             confirmButton = { TextButton(onClick = { ThemeManager.deleteCustom(t.id); toDelete = null }) { Text(L.common.delete) } },
             dismissButton = { TextButton(onClick = { toDelete = null }) { Text(L.common.cancel) } }
         )
+    }
+}
+
+/**
+ * Grand flagship Liquid Glass card pinned atop ThemeGallery:
+ * 1) One-tap dual Light/Dark signature theme picker (Liquid Porcelain & Liquid Obsidian).
+ * 2) Live LiquidToggle for global AGSL refraction + Pure Black AMOLED toggle.
+ * 3) One-tap launcher for the interactive Liquid Glass Optics customizer sheet.
+ */
+@Composable
+private fun LiquidGlassHeroCard(
+    flagshipLight: AppTheme,
+    flagshipDark: AppTheme,
+    isLightSelected: Boolean,
+    isDarkSelected: Boolean,
+    onPickLight: () -> Unit,
+    onPickDark: () -> Unit,
+    onOpenOpticalCustomizer: () -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    val isDark = isAppInDarkTheme()
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .glassCard(shape = AntiGemShapes.large, accentGlow = scheme.primary, elevated = true)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(scheme.primary.copy(alpha = 0.28f), scheme.secondary.copy(alpha = 0.22f))
+                        )
+                    )
+                    .border(1.dp, scheme.primary.copy(alpha = 0.38f), RoundedCornerShape(11.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.AutoAwesome,
+                    contentDescription = null,
+                    tint = scheme.primary,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Liquid Glass Studio",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface
+                )
+                Text(
+                    text = "Real-time lens refraction across every theme — plus signature Light & Dark glass palettes",
+                    fontSize = 11.5.sp,
+                    lineHeight = 15.sp,
+                    color = scheme.onSurfaceVariant
+                )
+            }
+        }
+
+        // Dual flagship switcher: Liquid Porcelain (Light) + Liquid Obsidian (Dark)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FlagshipThemePill(
+                title = flagshipLight.name,
+                subtitle = "Light Glass",
+                isLight = true,
+                selected = isLightSelected,
+                onClick = onPickLight,
+                modifier = Modifier.weight(1f)
+            )
+            FlagshipThemePill(
+                title = flagshipDark.name,
+                subtitle = "Dark Glass",
+                isLight = false,
+                selected = isDarkSelected,
+                onClick = onPickDark,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        // Master Liquid Glass Toggle
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(scheme.onSurface.copy(alpha = 0.05f))
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                Text(
+                    text = "Use Liquid Glass",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = scheme.onSurface
+                )
+                Text(
+                    text = "${GlassPreferences.blurDp.roundToInt()} dp blur · ${GlassPreferences.refractionDp.roundToInt()} dp lens · ${(GlassPreferences.tintAlpha * 100f).roundToInt()}% tint",
+                    fontSize = 11.sp,
+                    color = scheme.onSurfaceVariant
+                )
+            }
+            LiquidToggle(
+                checked = GlassPreferences.enabled,
+                onCheckedChange = { GlassPreferences.updateEnabled(it) }
+            )
+        }
+
+        // Pure Black AMOLED Toggle (Dark mode only)
+        if (isDark) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(scheme.onSurface.copy(alpha = 0.05f))
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                    Text(
+                        text = "Pure Black Canvas",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = scheme.onSurface
+                    )
+                    Text(
+                        text = "True OLED black behind dark glass chrome",
+                        fontSize = 11.sp,
+                        color = scheme.onSurfaceVariant
+                    )
+                }
+                LiquidToggle(
+                    checked = GlassPreferences.pureBlackMode,
+                    onCheckedChange = { GlassPreferences.updatePureBlackMode(it) }
+                )
+            }
+        }
+
+        // Adaptive Visual Effects Tier Selector (Auto / High / Reduced)
+        val visualMode = ai.antigem.theme.PerformanceTierManager.mode
+        val activeTier = ai.antigem.theme.PerformanceTierManager.tier
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(scheme.onSurface.copy(alpha = 0.05f))
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Visual Effects",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = scheme.onSurface
+                )
+                Text(
+                    text = when (activeTier) {
+                        ai.antigem.theme.PerformanceTier.HIGH -> "Active: High"
+                        ai.antigem.theme.PerformanceTier.BALANCED -> "Active: Balanced"
+                        ai.antigem.theme.PerformanceTier.LOW -> "Active: Reduced (Zero-Blur)"
+                    },
+                    fontSize = 11.sp,
+                    color = scheme.onSurfaceVariant
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf(
+                    Triple(ai.antigem.theme.VisualEffectsMode.AUTO, ai.antigem.ui.components.GlassTier.AUTO, "Auto"),
+                    Triple(ai.antigem.theme.VisualEffectsMode.HIGH, ai.antigem.ui.components.GlassTier.FULL, "High"),
+                    Triple(ai.antigem.theme.VisualEffectsMode.REDUCED, ai.antigem.ui.components.GlassTier.REDUCED, "Reduced")
+                ).forEach { (modeOpt, glassTierOpt, label) ->
+                    val isPicked = visualMode == modeOpt
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(
+                                if (isPicked) scheme.primary.copy(alpha = if (isDark) 0.28f else 0.16f)
+                                else Color.Transparent
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = if (isPicked) scheme.primary.copy(alpha = 0.55f)
+                                else scheme.outlineVariant.copy(alpha = 0.35f),
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                            .clickable { GlassPreferences.updateTier(glassTierOpt) }
+                            .padding(vertical = 7.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            fontSize = 12.sp,
+                            fontWeight = if (isPicked) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isPicked) scheme.primary else scheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+
+        // Customize Glass Optics Button
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(CircleShape)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(scheme.primary.copy(alpha = 0.16f), scheme.secondary.copy(alpha = 0.14f))
+                    ),
+                    CircleShape
+                )
+                .border(1.dp, scheme.primary.copy(alpha = 0.35f), CircleShape)
+                .clickable(onClick = onOpenOpticalCustomizer)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Tune,
+                contentDescription = null,
+                tint = scheme.primary,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(7.dp))
+            Text(
+                text = "Customize Glass Optics",
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = scheme.primary
+            )
+        }
+    }
+}
+
+@Composable
+private fun FlagshipThemePill(
+    title: String,
+    subtitle: String,
+    isLight: Boolean,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val accent = MaterialTheme.colorScheme.primary
+    val bgBrush = if (isLight) {
+        Brush.linearGradient(listOf(Color(0xFFEAF2FF), Color(0xFFF8FAFF), Color(0xFFEDE7FF)))
+    } else {
+        Brush.linearGradient(listOf(Color(0xFF0A1428), Color(0xFF090D18), Color(0xFF171330)))
+    }
+    val fg = if (isLight) Color(0xFF0F172A) else Color(0xFFF3F6FF)
+    val subFg = if (isLight) Color(0xFF475569) else Color(0xFF94A3B8)
+    val shape = RoundedCornerShape(14.dp)
+
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .background(bgBrush, shape)
+            .border(
+                width = if (selected) 2.dp else 1.dp,
+                color = if (selected) accent else fg.copy(alpha = 0.16f),
+                shape = shape
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(if (isLight) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (isLight) Icons.Filled.LightMode else Icons.Filled.DarkMode,
+                contentDescription = null,
+                tint = if (isLight) Color(0xFF2563EB) else Color(0xFF7DD3FC),
+                modifier = Modifier.size(15.dp)
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = fg,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                fontSize = 10.sp,
+                color = subFg,
+                maxLines = 1
+            )
+        }
+        if (selected) {
+            Icon(
+                imageVector = Icons.Filled.CheckCircle,
+                contentDescription = L.common.inUse,
+                tint = accent,
+                modifier = Modifier.size(16.dp)
+            )
+        }
     }
 }
 
@@ -121,6 +483,7 @@ internal fun ThemeCard(t: AppTheme, selected: Boolean, cardBg: Color, modifier: 
     fun col(k: String, d: Color = Color.Gray) = c[k] ?: d
     val accent = MaterialTheme.colorScheme.primary
     val shape = RoundedCornerShape(14.dp)
+    val isFlagship = t.id == BuiltInThemes.LIQUID_GLASS_DARK || t.id == BuiltInThemes.LIQUID_GLASS_LIGHT
     Column(
         modifier
             // a theme opened from Settings search
@@ -132,9 +495,19 @@ internal fun ThemeCard(t: AppTheme, selected: Boolean, cardBg: Color, modifier: 
     ) {
         // the theme's background, and its wallpaper when it has one
         Box(Modifier.fillMaxWidth().height(84.dp).background(col("background")).themeCardWallpaper(t).padding(8.dp)) {
-            // a card with two text lines and a button
+            // a frosted glass-tinted card with two text lines and a button
             Column(
-                Modifier.fillMaxWidth(0.72f).clip(RoundedCornerShape(8.dp)).background(col("card", col("surface"))).padding(7.dp),
+                Modifier
+                    .fillMaxWidth(0.72f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(col("card", col("surface")).copy(alpha = if (isFlagship) 0.82f else 0.96f))
+                    .border(
+                        width = 0.75.dp,
+                        color = if (t.dark) Color.White.copy(alpha = if (isFlagship) 0.22f else 0.08f)
+                                else Color.White.copy(alpha = 0.85f),
+                        shape = RoundedCornerShape(8.dp)
+                    )
+                    .padding(7.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Box(Modifier.fillMaxWidth(0.8f).height(5.dp).clip(RoundedCornerShape(50)).background(col("on_background")))
@@ -161,40 +534,47 @@ internal fun ThemeCard(t: AppTheme, selected: Boolean, cardBg: Color, modifier: 
                     Box(Modifier.padding(end = 3.dp).size(7.dp).clip(CircleShape).background(col(k)))
                 }
             }
-            // the default theme of its side: a small star in the preview's corner (no text badge, so every card
-            // keeps the same height)
-            if (BuiltInThemes.recommendedRank(t) == 0) {
-                Box(
-                    Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp).size(18.dp)
-                        .clip(CircleShape).background(accent)
-                        .border(1.5.dp, col("background"), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Filled.Star, L.settings.themeGallery.defaultTheme, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(11.dp))
+            // Badge in the preview's top-right corner (flagship sparkle, default star, world landscape, or custom brush)
+            when {
+                isFlagship -> {
+                    Box(
+                        Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp).size(19.dp)
+                            .clip(CircleShape).background(accent)
+                            .border(1.5.dp, col("background"), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.AutoAwesome, "Liquid Glass Signature", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(11.dp))
+                    }
                 }
-            }
-            // a theme with a wallpaper (a "world"): a small landscape in the same corner (never the default and never
-            // custom, so it meets neither badge)
-            if (ai.antigem.theme.themeHasWallpaper(t)) {
-                Box(
-                    Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp).size(18.dp)
-                        .clip(CircleShape).background(accent)
-                        .border(1.5.dp, col("background"), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Filled.Landscape, L.settings.chatWallpaper.withAWallpaper, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(11.dp))
+                BuiltInThemes.recommendedRank(t) == 0 -> {
+                    Box(
+                        Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp).size(18.dp)
+                            .clip(CircleShape).background(accent)
+                            .border(1.5.dp, col("background"), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.Star, L.settings.themeGallery.defaultTheme, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(11.dp))
+                    }
                 }
-            }
-            // a custom theme: a small brush in the same corner (a custom theme is never the default, so the two never
-            // meet), instead of a "Custom" text line that made its card taller than the others
-            if (!t.builtIn) {
-                Box(
-                    Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp).size(18.dp)
-                        .clip(CircleShape).background(MaterialTheme.colorScheme.tertiary)
-                        .border(1.5.dp, col("background"), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Filled.Brush, L.settings.themeGallery.customTheme, tint = MaterialTheme.colorScheme.onTertiary, modifier = Modifier.size(11.dp))
+                ai.antigem.theme.themeHasWallpaper(t) -> {
+                    Box(
+                        Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp).size(18.dp)
+                            .clip(CircleShape).background(accent)
+                            .border(1.5.dp, col("background"), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.Landscape, L.settings.chatWallpaper.withAWallpaper, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(11.dp))
+                    }
+                }
+                !t.builtIn -> {
+                    Box(
+                        Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp).size(18.dp)
+                            .clip(CircleShape).background(MaterialTheme.colorScheme.tertiary)
+                            .border(1.5.dp, col("background"), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.Brush, L.settings.themeGallery.customTheme, tint = MaterialTheme.colorScheme.onTertiary, modifier = Modifier.size(11.dp))
+                    }
                 }
             }
         }

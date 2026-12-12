@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
 
 @Composable
@@ -89,9 +90,23 @@ fun GeminiTheme(
     darkTheme: Boolean = isSystemInDarkThemeRobust(),
     content: @Composable () -> Unit
 ) {
+    val context = LocalContext.current
+    remember(context) { ai.antigem.ui.components.GlassPreferences.init(context); true }
+    val pureBlack = darkTheme && ai.antigem.ui.components.GlassPreferences.pureBlackMode
+
     // the light or dark theme the user picked (Settings → Themes, or theme_mcp); see ThemeManager
     ThemeManager.setEffectiveDark(darkTheme)
-    val colorScheme = ThemeManager.schemeOf(ThemeManager.themeFor(darkTheme))
+    val baseColorScheme = ThemeManager.schemeOf(ThemeManager.themeFor(darkTheme))
+    val colorScheme = if (pureBlack) {
+        baseColorScheme.copy(
+            background = Color.Black,
+            surface = Color.Black,
+            surfaceContainerLowest = Color.Black,
+            surfaceContainerLow = Color(0xFF07080B)
+        )
+    } else {
+        baseColorScheme
+    }
     // the terminal emulator takes its colors from the theme too
     val themeColors = ThemeManager.colors
     SideEffect { ThemeTerminal.apply(themeColors) }
@@ -106,7 +121,8 @@ fun GeminiTheme(
                 // (edge-to-edge), so the drawer and its scrim can extend over it. On targetSdk 28 an opaque colour
                 // is drawn on top of the app and hid the top of the drawer.
                 window.statusBarColor = android.graphics.Color.TRANSPARENT
-                window.navigationBarColor = colorScheme.background.toArgb()
+                // Transparent navigation bar so edge-to-edge chat & drawer lists flow behind floating glass
+                window.navigationBarColor = android.graphics.Color.TRANSPARENT
                 // what shows behind the app during transitions: the theme, not the white splash layer
                 window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(colorScheme.background.toArgb()))
                 val insetsController = WindowCompat.getInsetsController(window, view)
@@ -121,16 +137,22 @@ fun GeminiTheme(
     val languageVersion = ai.antigem.i18n.LanguageManager.version
     val rtl = ai.antigem.i18n.LanguageManager.isRtl
     // Compose's own copies (selected text, text fields) skip text too big for the clipboard instead of crashing
-    val context = androidx.compose.ui.platform.LocalContext.current
     val platformClipboard = androidx.compose.ui.platform.LocalClipboard.current
     val safeClipboard = androidx.compose.runtime.remember(context, platformClipboard) {
         if (platformClipboard is ai.antigem.data.clipboard.SafeComposeClipboard) platformClipboard
         else ai.antigem.data.clipboard.SafeComposeClipboard(context, platformClipboard)
     }
     val performanceTier = PerformanceTierManager.effectiveTier(context)
+    val glassEnabled = ai.antigem.ui.components.GlassPreferences.enabled
+    val fullGlassEnabled = remember(context, glassEnabled, performanceTier) {
+        performanceTier.supportsBlurAndBackdrop &&
+            ai.antigem.ui.components.GlassPreferences.shouldUseFullGlass(context)
+    }
     val provided = buildList {
         add(LocalIsDarkTheme provides darkTheme)
         add(LocalPerformanceTier provides performanceTier)
+        add(LocalSpacing provides AntiGemSpacing())
+        add(ai.antigem.ui.components.LocalFullGlassEnabled provides fullGlassEnabled)
         add(ai.antigem.i18n.LocalLanguageVersion provides languageVersion)
         add(androidx.compose.ui.platform.LocalClipboard provides safeClipboard)
         if (rtl) add(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl)
@@ -142,6 +164,7 @@ fun GeminiTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = typography,
+            shapes = AntiGemShapes.materialShapes,
             content = content
         )
     }

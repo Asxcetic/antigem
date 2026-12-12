@@ -112,6 +112,7 @@ class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work
         ai.antigem.data.media.InlineMediaStore.init(this)
         // classify adaptive visual tier once before first frame
         ai.antigem.theme.PerformanceTierManager.init(this)
+        ai.antigem.ui.components.GlassPreferences.init(this)
         // the chosen light / dark themes and the custom ones, before the first screen draws
         ai.antigem.theme.ThemeManager.init(this)
         // the chat wallpaper choice (the user's picture, if any, loads in the background)
