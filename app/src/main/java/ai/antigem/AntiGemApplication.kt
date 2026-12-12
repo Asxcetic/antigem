@@ -2,9 +2,14 @@ package ai.antigem
 
 import android.app.Application
 import android.content.Context
+import android.util.Log
 import ai.antigem.data.adb.AdbConnectManager
 import ai.antigem.data.updater.PluginUpdateCheckWorker
 import ai.antigem.data.updater.UpdateCheckWorker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work.Configuration.Provider {
@@ -105,6 +110,8 @@ class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work
         ai.antigem.data.remote.core.hubws.HubTransport.init(this)
         // where chat pictures that arrive as data are kept as files (its trim runs in the background)
         ai.antigem.data.media.InlineMediaStore.init(this)
+        // classify adaptive visual tier once before first frame
+        ai.antigem.theme.PerformanceTierManager.init(this)
         // the chosen light / dark themes and the custom ones, before the first screen draws
         ai.antigem.theme.ThemeManager.init(this)
         // the chat wallpaper choice (the user's picture, if any, loads in the background)
@@ -117,24 +124,36 @@ class AntiGemApplication : Application(), coil.ImageLoaderFactory, androidx.work
         ai.antigem.ui.components.pet.pack.PackPower.start(this)
         // the app language (Settings → Language), from its cache, before the first screen draws
         ai.antigem.i18n.LanguageManager.init(this)
-        UpdateCheckWorker.schedule(this)
-        PluginUpdateCheckWorker.schedule(this)
-        // mini app reminders and exact-time tasks: alarms again (Android may have dropped them), off the main thread
-        ai.antigem.data.miniapps.MiniAppScheduler.rearmAsync(this)
-        Thread { ai.antigem.ui.miniapps.MiniAppShortcuts.migrate(this) }.start()
-        // Reconnects adb when Wireless debugging turns back on (it gets a new port every time)
-        AdbConnectManager.init(this)
-        // ADB / Shizuku / root: which one Android Automation uses, and Shizuku's binder listeners
-        ai.antigem.data.adb.DeviceAccess.init(this)
-        // the rooted Ubuntu chroot runtime: its installs and which one is in use (no root call here)
-        ai.antigem.data.local.chroot.ChrootManager.init(this)
-        // the normal APK installed over the chroot one: back to AntiGem's environment (the chroot can't run here)
-        ai.antigem.data.local.chroot.ChrootManager.leaveIfNotInThisBuild(this)
-        ai.antigem.data.ssh.SshSessionFactory.init(this)
-        // Connect to PC: the paired PCs and the one in use (AuthPreferences reads the latter on its own too)
-        ai.antigem.data.pc.PcConnect.init(this)
-        // the cloud project new Antigravity chats start in (Remote Agents), before the first chat is created
-        ai.antigem.data.agent.agy.AgyCloud.init(this)
+
+        // Offload non-first-frame initializers onto Dispatchers.IO with per-subsystem guards
+        val app = this
+        startupScope.launch {
+            runStartupTask("update-check") { UpdateCheckWorker.schedule(app) }
+            runStartupTask("plugin-update-check") { PluginUpdateCheckWorker.schedule(app) }
+            runStartupTask("miniapp-scheduler") { ai.antigem.data.miniapps.MiniAppScheduler.rearmAsync(app) }
+            runStartupTask("miniapp-shortcuts") { ai.antigem.ui.miniapps.MiniAppShortcuts.migrate(app) }
+            runStartupTask("adb-connect") { AdbConnectManager.init(app) }
+            runStartupTask("device-access") { ai.antigem.data.adb.DeviceAccess.init(app) }
+            runStartupTask("chroot-manager") {
+                ai.antigem.data.local.chroot.ChrootManager.init(app)
+                ai.antigem.data.local.chroot.ChrootManager.leaveIfNotInThisBuild(app)
+            }
+            runStartupTask("ssh-session-factory") { ai.antigem.data.ssh.SshSessionFactory.init(app) }
+            runStartupTask("pc-connect") { ai.antigem.data.pc.PcConnect.init(app) }
+            runStartupTask("agy-cloud") { ai.antigem.data.agent.agy.AgyCloud.init(app) }
+        }
+    }
+
+    private val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private inline fun runStartupTask(name: String, block: () -> Unit) {
+        runCatching(block).onFailure { e ->
+            Log.w(TAG, "Deferred startup task '$name' failed: ${e.message}", e)
+        }
+    }
+
+    companion object {
+        private const val TAG = "AntiGemApplication"
     }
 }
 

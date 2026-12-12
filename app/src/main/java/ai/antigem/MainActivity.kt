@@ -47,7 +47,7 @@ enum class AppViewMode {
     TEAMS
 } 
 
-class MainActivity : ComponentActivity() {
+class MainActivity : SafeComponentActivity() {
 
     companion object {
         private var instanceRef: java.lang.ref.WeakReference<MainActivity>? = null
@@ -65,6 +65,10 @@ class MainActivity : ComponentActivity() {
     /** A two-finger tap anywhere opens/closes the page overview (only while the overview is in use, see setContent). */
     private val twoFingerTaps = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     @Volatile private var twoFingerTapEnabled = false
+    @Volatile private var twoFingerTapPrefEnabled = true
+    private val accessibilityManager by lazy {
+        getSystemService(ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager
+    }
     private val twoFingerTapDetector by lazy {
         ai.antigem.ui.components.TwoFingerTapDetector(android.view.ViewConfiguration.get(this).scaledTouchSlop.toFloat())
     }
@@ -87,9 +91,8 @@ class MainActivity : ComponentActivity() {
         // can be on a different button or card, and the one under the first lifted finger would take it as its tap.
         // Off in Settings; TalkBack owns multi-finger gestures (both checked only here, not on every touch).
         if (ev.actionMasked == android.view.MotionEvent.ACTION_POINTER_UP && twoFingerTapDetector.isTapCandidate(ev) &&
-            twoFingerTapEnabled && chatViewModel.authPreferences.getPageOverviewTwoFingerTapSync() &&
-            (getSystemService(ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager)
-                ?.isTouchExplorationEnabled != true
+            twoFingerTapEnabled && twoFingerTapPrefEnabled &&
+            accessibilityManager?.isTouchExplorationEnabled != true
         ) {
             val cancel = android.view.MotionEvent.obtain(ev).apply { action = android.view.MotionEvent.ACTION_CANCEL }
             super.dispatchTouchEvent(cancel)
@@ -114,6 +117,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         instanceRef = java.lang.ref.WeakReference(this)
+        twoFingerTapPrefEnabled = chatViewModel.authPreferences.getPageOverviewTwoFingerTapSync()
+        lifecycleScope.launch {
+            chatViewModel.authPreferences.pageOverviewTwoFingerTap.collect { twoFingerTapPrefEnabled = it }
+        }
         ai.antigem.data.jarvis.JarvisPreferences.init(this)
         // new user (the first-launch setup shows) or not: read before the first frame
         ai.antigem.ui.onboarding.FirstSetup.init(this)
@@ -143,8 +150,10 @@ class MainActivity : ComponentActivity() {
         ai.antigem.data.files.ExplorerPrefs.init(this)
         // temporary video / attachment / share copies left from earlier runs
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { ai.antigem.data.files.CacheJanitor.trimAll(applicationContext, force = true) }
-        resetTerminalLauncherOnce()
-        ai.antigem.data.preferences.TerminalLauncherManager.restoreTerminalActivity(this)
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { resetTerminalLauncherOnce() }
+            runCatching { ai.antigem.data.preferences.TerminalLauncherManager.restoreTerminalActivity(applicationContext) }
+        }
         // the Network Interceptor's on/off switch (its page, MCP presets and switcher item follow it)
         ai.antigem.data.netcap.NetcapFeature.init(this)
         ai.antigem.data.remote.AndroidLocalBridgeServer.instance.start(this)
@@ -169,8 +178,10 @@ class MainActivity : ComponentActivity() {
         ai.antigem.data.homescreen.HomeSnapshot.start(application, chatViewModel)
         // links are signed one by one now: shortcuts and widgets made before get their signature once
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { ai.antigem.data.homescreen.HomeLinks.resignOnce(applicationContext) }
-        ai.antigem.ui.homescreen.HomeWidgets.publishPreviews(this)
-        ai.antigem.ui.homescreen.HomeWidgets.redrawOncePerVersion(this)
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { ai.antigem.ui.homescreen.HomeWidgets.publishPreviews(applicationContext) }
+            runCatching { ai.antigem.ui.homescreen.HomeWidgets.redrawOncePerVersion(applicationContext) }
+        }
         // Voice call tile / shortcut: the floating call window stays away while this screen is up; the long-press menu
         // of the app icon gets "Voice call"
         lifecycle.addObserver(androidx.lifecycle.LifecycleEventObserver { _, event ->
@@ -187,7 +198,9 @@ class MainActivity : ComponentActivity() {
             }
         })
         ai.antigem.data.voice.AgyVoicePreferences.init(this)
-        ai.antigem.data.voice.VoiceCallLauncher.publishShortcut(this)
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { ai.antigem.data.voice.VoiceCallLauncher.publishShortcut(applicationContext) }
+        }
         ai.antigem.ui.voice.AgyVoiceBubble.attach(this)
 
         // Back that no screen handles (the chat root) puts the app in the background instead of closing it, on every

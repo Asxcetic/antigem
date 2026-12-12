@@ -127,8 +127,10 @@ fun GeminiTheme(
         if (platformClipboard is ai.antigem.data.clipboard.SafeComposeClipboard) platformClipboard
         else ai.antigem.data.clipboard.SafeComposeClipboard(context, platformClipboard)
     }
+    val performanceTier = PerformanceTierManager.effectiveTier(context)
     val provided = buildList {
         add(LocalIsDarkTheme provides darkTheme)
+        add(LocalPerformanceTier provides performanceTier)
         add(ai.antigem.i18n.LocalLanguageVersion provides languageVersion)
         add(androidx.compose.ui.platform.LocalClipboard provides safeClipboard)
         if (rtl) add(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl)
