@@ -26,8 +26,8 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 163,
-    "version_name": "2.0.9-beta.2",
+    "version_code": 164,
+    "version_name": "2.0.9-beta.3",
     "changelog": [
       "Use Read aloud on a chat reply or selected text. Pause, resume, stop, or change the playback speed from 0.5× to 2×",
       "The full-screen reader highlights the current sentence and word as it reads. Tap a sentence to jump to it, skip to the previous or next sentence, or turn auto-scroll off",
