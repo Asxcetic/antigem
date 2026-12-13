@@ -1373,6 +1373,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     }
+                    ai.antigem.ui.vscreen.VScreenOverlay()
                 }
             }
             }

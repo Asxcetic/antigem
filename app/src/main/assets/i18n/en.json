@@ -10730,6 +10730,7 @@
     "vscreen.notice.watch": "Watch",
     "vscreen.notice.stop": "Stop",
     "vscreen.screen.title": "Virtual screen",
+    "vscreen.screen.minimize": "Minimize preview",
     "vscreen.screen.nothingOpen": "No app is open on the virtual screen",
     "vscreen.screen.aiActive": "AI active",
     "vscreen.screen.idle": "Idle",
