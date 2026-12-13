@@ -1953,6 +1953,93 @@ fun ChatScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // Keep the drawer's captures out of the chat content lambda so its DEX constructor fits in an invoke instruction.
+    val drawerContent: @Composable () -> Unit = {
+        ChatHistoryDrawer(
+            conversations = conversations,
+            jarvisEnabled = jarvisEnabled,
+            jarvisConversations = jarvisConversations,
+            onNewJarvisChat = startJarvisChat,
+            enabledAgents = enabledAgents,
+            currentConversationId = currentConv?.id,
+            activeInstances = activeInstances,
+            isLoading = isConversationsLoading,
+            hasReceivedInitialSync = hasReceivedInitialSync,
+            systemConnectionState = systemConnectionState,
+            errorMessage = conversationError,
+            isStreaming = isActivelyRunning,
+            groupByWorkspace = groupChatsByWorkspace,
+            showArchived = showArchivedChats,
+            onToggleShowArchived = { viewModel.setShowArchivedChats(it) },
+            onToggleGroupByWorkspace = { viewModel.setGroupChatsByWorkspace(it) },
+            onRetry = { viewModel.retryConnections() },
+            isOpen = drawerState.isOpen || drawerState.targetValue == DrawerValue.Open,
+            onSelectConversation = { id ->
+                Log.d("CHAT_OPEN_DEBUG", "🎯 [ChatScreen] User selected conversation: id=$id")
+                conversationBackStack.clear()
+                viewModel.selectConversation(id)
+                scope.launch { drawerState.close() }
+            },
+            onNewChat = {
+                conversationBackStack.clear()
+                viewModel.startNewChat()
+                scope.launch { drawerState.close() }
+            },
+            onDeleteConversation = { id ->
+                FeedWindow.forget(id)
+                conversationBackStack.removeAll { it.equals(id, ignoreCase = true) }
+                viewModel.deleteConversation(id)
+            },
+            onForkConversation = { id ->
+                conversationBackStack.clear()
+                viewModel.forkConversation(id)
+                scope.launch { drawerState.close() }
+            },
+            onTerminateInstance = { id ->
+                viewModel.terminateInstance(id)
+            },
+            onSearchQueryChange = { query ->
+                viewModel.searchConversations(query)
+            },
+            authInfo = agyAuthInfo,
+            isAuthBusy = isAuthBusy,
+            onLogin = {
+                viewModel.loginToAgyHub(force = true)
+            },
+            onLogout = {
+                viewModel.logoutFromAgyHub()
+            },
+            onCheckAuth = {
+                viewModel.checkAgyAuthStatus(userInitiated = true)
+            },
+            onCancelLogin = {
+                viewModel.cancelAgyLogin()
+            },
+            onOpenSettings = {
+                showSettingsDialog = true
+                scope.launch { drawerState.close() }
+            },
+            // the sidebar stays open: the picker floats over it so the new look shows on the sidebar and the chat
+            onOpenThemes = { showThemePanel = !showThemePanel },
+            pcButton = if (pcConnectEnabled) ({ ai.antigem.ui.pc.PcDrawerButton(onClick = { showPcSheet = true }) }) else null,
+            agyEnabled =ai.antigem.domain.model.AgentKind.AGY in enabledAgents,
+            accountsButton = {
+                ai.antigem.ui.agents.AccountsButton(
+                    agy = agyEntry,
+                    claude = claudeEntry,
+                    agyAuth = agyAuthInfo,
+                    claudeStatus = claudeStatus,
+                    onClick = { showAccountsDialog = true },
+                    openCode = openCodeEntry,
+                    codex = codexEntry,
+                    codexEmail = codexAccount?.email,
+                    dsh = agentEntries.firstOrNull { it.agent == ai.antigem.domain.model.AgentKind.DSH }
+                )
+            },
+            claudeActions = chatDrawerActions
+        )
+    }
+
     CompositionLocalProvider(
         LocalFileLinkHandler provides fileLinkHandler,
         ai.antigem.ui.components.LocalChatWorkspace provides currentConv?.workspaceUri?.takeIf { it.isNotBlank() }?.let { ai.antigem.data.remote.HostFileUri.toPath(it) },
@@ -1963,94 +2050,10 @@ fun ChatScreen(
         Box(modifier = Modifier.fillMaxSize().themeWallpaper()) {
             ModalNavigationDrawer(
                 drawerState = drawerState,
-                // while the artifacts panel or fullscreen floating terminal is open over it, keep TalkBack & D-pad focus out of the chat behind it
+                // While the artifacts panel or floating terminal is open, keep TalkBack and D-pad focus out of the chat behind it.
                 modifier = Modifier.hiddenWhileOffscreen(!showArtifactsDrawer && !(showLocalTerminalDialog && isInFloatingWindow)),
-        drawerContent = {
-            ChatHistoryDrawer(
-                conversations = conversations,
-                jarvisEnabled = jarvisEnabled,
-                jarvisConversations = jarvisConversations,
-                onNewJarvisChat = startJarvisChat,
-                enabledAgents = enabledAgents,
-                currentConversationId = currentConv?.id,
-                activeInstances = activeInstances,
-                isLoading = isConversationsLoading,
-                hasReceivedInitialSync = hasReceivedInitialSync,
-                systemConnectionState = systemConnectionState,
-                errorMessage = conversationError,
-                isStreaming = isActivelyRunning,
-                groupByWorkspace = groupChatsByWorkspace,
-                showArchived = showArchivedChats,
-                onToggleShowArchived = { viewModel.setShowArchivedChats(it) },
-                onToggleGroupByWorkspace = { viewModel.setGroupChatsByWorkspace(it) },
-                onRetry = { viewModel.retryConnections() },
-                isOpen = drawerState.isOpen || drawerState.targetValue == DrawerValue.Open,
-                onSelectConversation = { id ->
-                    Log.d("CHAT_OPEN_DEBUG", "🎯 [ChatScreen] User selected conversation: id=$id")
-                    conversationBackStack.clear()
-                    viewModel.selectConversation(id)
-                    scope.launch { drawerState.close() }
-                },
-                onNewChat = {
-                    conversationBackStack.clear()
-                    viewModel.startNewChat()
-                    scope.launch { drawerState.close() }
-                },
-                onDeleteConversation = { id ->
-                    FeedWindow.forget(id)
-                    conversationBackStack.removeAll { it.equals(id, ignoreCase = true) }
-                    viewModel.deleteConversation(id)
-                },
-                onForkConversation = { id ->
-                    conversationBackStack.clear()
-                    viewModel.forkConversation(id)
-                    scope.launch { drawerState.close() }
-                },
-                onTerminateInstance = { id ->
-                    viewModel.terminateInstance(id)
-                },
-                onSearchQueryChange = { query ->
-                    viewModel.searchConversations(query)
-                },
-                authInfo = agyAuthInfo,
-                isAuthBusy = isAuthBusy,
-                onLogin = {
-                    viewModel.loginToAgyHub(force = true)
-                },
-                onLogout = {
-                    viewModel.logoutFromAgyHub()
-                },
-                onCheckAuth = {
-                    viewModel.checkAgyAuthStatus(userInitiated = true)
-                },
-                onCancelLogin = {
-                    viewModel.cancelAgyLogin()
-                },
-                onOpenSettings = {
-                    showSettingsDialog = true
-                    scope.launch { drawerState.close() }
-                },
-                // the sidebar stays open: the picker floats over it so the new look shows on the sidebar and the chat
-                onOpenThemes = { showThemePanel = !showThemePanel },
-                pcButton = if (pcConnectEnabled) ({ ai.antigem.ui.pc.PcDrawerButton(onClick = { showPcSheet = true }) }) else null,
-                agyEnabled =ai.antigem.domain.model.AgentKind.AGY in enabledAgents,
-                accountsButton = {
-                    ai.antigem.ui.agents.AccountsButton(
-                        agy = agyEntry,
-                        claude = claudeEntry,
-                        agyAuth = agyAuthInfo,
-                        claudeStatus = claudeStatus,
-                        onClick = { showAccountsDialog = true },
-                        openCode = openCodeEntry,
-                        codex = codexEntry,
-                        codexEmail = codexAccount?.email,
-                        dsh = agentEntries.firstOrNull { it.agent == ai.antigem.domain.model.AgentKind.DSH }
-                    )
-                },
-                claudeActions = chatDrawerActions
-            )
-        }
-    ) {
+                drawerContent = drawerContent
+            ) {
         ai.antigem.ui.agents.BridgeVersionDialog()
         if (pendingLoginUrl != null) {
             val targetUrl = pendingLoginUrl!!
