@@ -1764,6 +1764,7 @@ fun ChatScreen(
     }
 
     val startJarvisChat: (ai.antigem.domain.model.AgentKind?) -> Unit = { agent ->
+        ai.antigem.ui.teams.TeamsNav.closeMainChat()
         conversationBackStack.clear()
         val problem = ai.antigem.data.jarvis.JarvisController.startTextChat(agent)
         if (problem != null) android.widget.Toast.makeText(context, problem, android.widget.Toast.LENGTH_LONG).show()
@@ -1772,6 +1773,14 @@ fun ChatScreen(
     val showJarvisShortcut = jarvisEnabled && !isJarvisTextChat
     var showJarvisModeConfirmation by rememberSaveable { mutableStateOf(false) }
     val newChatAgentPicker: @Composable () -> Unit = {
+        val teamMembers by ai.antigem.data.teams.TeamCore.members.collectAsState()
+        val teamVersion by ai.antigem.data.teams.TeamCore.version.collectAsState()
+        val teamPending by ai.antigem.data.teams.TeamCore.pending.collectAsState()
+        val teamChats = remember(teamVersion) { if (ai.antigem.data.teams.TeamCore.attached) ai.antigem.data.teams.TeamCore.chats() else emptyList() }
+        val teamsAvailable = !isInFloatingWindow && ai.antigem.data.teams.TeamCore.attached && (teamMembers.isNotEmpty() || teamChats.isNotEmpty())
+        val linkedTeamMember = remember(currentConv?.id, teamPending, teamVersion) {
+            if (ai.antigem.data.teams.TeamCore.attached) ai.antigem.data.teams.TeamCore.memberOfChat(currentConv?.id) else null
+        }
         ai.antigem.ui.components.AgentPicker(
             selected = currentConv?.agent ?: newChatAgent,
             onSelect = pickAgent,
@@ -1779,7 +1788,9 @@ fun ChatScreen(
             agents = enabledAgents,
             statusColors = agentEntries.associate { it.agent to it.color },
             statusLabels = agentEntries.associate { it.agent to it.label },
-            onNewJarvisChat = if (showJarvisShortcut) { { showJarvisModeConfirmation = true } } else null
+            onNewJarvisChat = if (showJarvisShortcut) { { showJarvisModeConfirmation = true } } else null,
+            teamsSelected = linkedTeamMember != null,
+            onOpenTeams = if (teamsAvailable) { { ai.antigem.ui.teams.TeamsOverlayState.showNewChatPicker.value = true } } else null
         )
     }
 
@@ -1955,12 +1966,54 @@ fun ChatScreen(
 
     // Keep the drawer's captures out of the chat content lambda so its DEX constructor fits in an invoke instruction.
     val drawerContent: @Composable () -> Unit = {
+        val teamMembers by ai.antigem.data.teams.TeamCore.members.collectAsState()
+        val teamVersion by ai.antigem.data.teams.TeamCore.version.collectAsState()
+        val teamSpeaking by ai.antigem.data.teams.chats.ChatEngine.speaking.collectAsState()
+        val selectedTeamChat by ai.antigem.ui.teams.TeamsNav.mainChatId.collectAsState()
+        val teamChats = remember(teamVersion) { if (ai.antigem.data.teams.TeamCore.attached) ai.antigem.data.teams.TeamCore.chats() else emptyList() }
+        val teamUnread = remember(teamChats, teamVersion) {
+            teamChats.filter { it.kind != ai.antigem.data.teams.ChatKind.SIDE }
+                .associate { it.id to ai.antigem.data.teams.TeamCore.unread(it) }
+        }
+        val teamsAvailable = !isInFloatingWindow && ai.antigem.data.teams.TeamCore.attached && (teamMembers.isNotEmpty() || teamChats.isNotEmpty())
         ChatHistoryDrawer(
             conversations = conversations,
             jarvisEnabled = jarvisEnabled,
             jarvisConversations = jarvisConversations,
             onNewJarvisChat = startJarvisChat,
             enabledAgents = enabledAgents,
+            teamsEnabled = teamsAvailable,
+            teamChats = teamChats,
+            selectedTeamChatId = selectedTeamChat,
+            teamChatSpeaking = teamSpeaking,
+            teamChatUnread = teamUnread,
+            onSelectTeamChat = { chatId ->
+                ai.antigem.ui.teams.TeamsNav.openChatInMain(chatId)
+                scope.launch { drawerState.close() }
+            },
+            onNewGroupChat = if (teamMembers.isNotEmpty()) {
+                {
+                    scope.launch { drawerState.close() }
+                    ai.antigem.ui.teams.TeamsOverlayState.showNewGroup.value = true
+                }
+            } else null,
+            onNewMemberChat = if (teamMembers.isNotEmpty()) {
+                {
+                    scope.launch { drawerState.close() }
+                    ai.antigem.ui.teams.TeamsOverlayState.showMemberPick.value = true
+                }
+            } else null,
+            onOpenTeamsHub = {
+                scope.launch { drawerState.close() }
+                ai.antigem.ui.teams.TeamsNav.open()
+            },
+            onDeleteTeamChat = { chatId ->
+                if (ai.antigem.ui.teams.TeamsNav.mainChatId.value == chatId) ai.antigem.ui.teams.TeamsNav.closeMainChat()
+                ai.antigem.data.teams.TeamCore.deleteChat(chatId)
+            },
+            onMuteTeamChat = { chatId, until ->
+                ai.antigem.data.teams.TeamCore.muteChat(chatId, until)
+            },
             currentConversationId = currentConv?.id,
             activeInstances = activeInstances,
             isLoading = isConversationsLoading,
@@ -1976,11 +2029,13 @@ fun ChatScreen(
             isOpen = drawerState.isOpen || drawerState.targetValue == DrawerValue.Open,
             onSelectConversation = { id ->
                 Log.d("CHAT_OPEN_DEBUG", "🎯 [ChatScreen] User selected conversation: id=$id")
+                ai.antigem.ui.teams.TeamsNav.closeMainChat()
                 conversationBackStack.clear()
                 viewModel.selectConversation(id)
                 scope.launch { drawerState.close() }
             },
             onNewChat = {
+                ai.antigem.ui.teams.TeamsNav.closeMainChat()
                 conversationBackStack.clear()
                 viewModel.startNewChat()
                 scope.launch { drawerState.close() }
@@ -1991,6 +2046,7 @@ fun ChatScreen(
                 viewModel.deleteConversation(id)
             },
             onForkConversation = { id ->
+                ai.antigem.ui.teams.TeamsNav.closeMainChat()
                 conversationBackStack.clear()
                 viewModel.forkConversation(id)
                 scope.launch { drawerState.close() }
@@ -2215,7 +2271,24 @@ fun ChatScreen(
                 } else null
             )
         }
-        Scaffold(
+        val activeTeamChatId by ai.antigem.ui.teams.TeamsNav.mainChatId.collectAsState()
+        BackHandler(enabled = !isInFloatingWindow && activeTeamChatId != null && !drawerState.isOpen && drawerState.targetValue != DrawerValue.Open) {
+            ai.antigem.ui.teams.TeamsNav.closeMainChat()
+        }
+        if (!isInFloatingWindow && activeTeamChatId != null) {
+            ai.antigem.ui.teams.TeamChatMainScaffold(
+                vm = viewModel,
+                chatId = activeTeamChatId!!,
+                isVisible = !drawerState.isOpen,
+                onOpenDrawer = { scope.launch { drawerState.open() } },
+                onNewChat = {
+                    ai.antigem.ui.teams.TeamsNav.closeMainChat()
+                    conversationBackStack.clear()
+                    viewModel.startNewChat()
+                },
+                onChatDeleted = { ai.antigem.ui.teams.TeamsNav.closeMainChat() }
+            )
+        } else Scaffold(
             snackbarHost = {},
             topBar = topBar@{
                 // no bar while the text box is expanded: the box reaches the top of the screen
@@ -2707,17 +2780,13 @@ fun ChatScreen(
                                 }
                                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                     if (isFreshNewChat) {
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            newChatAgentPicker()
-                                            // Teams: this empty chat can be a team member's new chat instead
-                                            if (!isInFloatingWindow) ai.antigem.ui.teams.TeamMemberPickerRow(viewModel, Modifier.padding(top = 12.dp))
-                                        }
+                                        newChatAgentPicker()
                                     }
                                 }
                             }
                         }
                     } else if (isAgyChat && isServerInitializing && messages.isEmpty()) {
-                        if (isFreshNewChat && (enabledAgents.size > 1 || showJarvisShortcut)) {
+                        if (isFreshNewChat && (enabledAgents.size > 1 || showJarvisShortcut || !isInFloatingWindow)) {
                             // a new chat keeps its agent picker while Antigravity starts (Claude can be picked and used
                             // meanwhile); before, the whole view was replaced and the picker vanished until the hub was up
                             BoxWithConstraints(
@@ -2948,11 +3017,7 @@ fun ChatScreen(
                                 // the last slot (CenteredAbovePinnedLast puts it at the bottom): the new chat's agent picker
                                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                     if (isFreshNewChat) {
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            newChatAgentPicker()
-                                            // Teams: this empty chat can be a team member's new chat instead
-                                            if (!isInFloatingWindow) ai.antigem.ui.teams.TeamMemberPickerRow(viewModel, Modifier.padding(top = 12.dp))
-                                        }
+                                        newChatAgentPicker()
                                     }
                                 }
                             }
@@ -3862,6 +3927,15 @@ fun ChatScreen(
                 )
             }
         }
+    }
+
+    // Teams overlays (New Chat Teams picker, New Group dialog, Member DM picker)
+    if (!isInFloatingWindow) {
+        ai.antigem.ui.teams.TeamsMainOverlays(
+            vm = viewModel,
+            selectedAgent = currentConv?.agent ?: newChatAgent,
+            currentChatId = currentConv?.id
+        )
     }
 
     // Antigravity cloud agents: projects and connections, preview, run a command

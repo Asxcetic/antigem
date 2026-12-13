@@ -146,6 +146,9 @@ class CodexChatBackend(
 
     @Volatile
     var teamSetup: TeamThreadSetup? = null
+    /** True when the caller explicitly picked a model/effort on the open chat (prevents async reload from overwriting it). */
+    @Volatile
+    private var controlsOverridden = false
 
     // ---- custom providers (OpenAI Responses-compatible APIs; their models are "@provider/model")
     private val _providers = MutableStateFlow<List<CodexProvider>>(emptyList())
@@ -848,6 +851,7 @@ class CodexChatBackend(
     }
 
     override fun selectConversation(id: String) {
+        controlsOverridden = false
         val conv = _conversations.value.find { it.id == id }
             ?: Conversation(id = id, title = L.agent.codexChatBackend.codexChat, sessionId = id, agent = AgentKind.CODEX)
         store.currentConversation.value = conv
@@ -945,7 +949,7 @@ class CodexChatBackend(
         }
         ai.antigem.ui.chat.ChatPerf.mark("history applied", "turns=${turns.size} pages=$pages merge=$merge", id)
         meta?.let { transcript.applyMeta(it) }
-        if (restoreChoices) {
+        if (restoreChoices && !controlsOverridden) {
             // the picker shows what the chat last ran on: its newest turn's model and effort (the thread's own setting
             // can differ, e.g. changed elsewhere without a message)
             val last = turns.firstNotNullOfOrNull { t -> t.str("id")?.let { meta?.get(it) }?.takeIf { it.model != null } }
@@ -1277,6 +1281,15 @@ class CodexChatBackend(
         applyModel(modelId)
     }
 
+    /** Headless model switch (Teams): applies [modelId] directly without prompting a provider-switch dialog. */
+    fun selectModelDirect(modelId: String) {
+        controlsOverridden = true
+        applyModel(modelId)
+    }
+
+    /** The model Codex uses when no explicit model is chosen. */
+    fun resolvedDefaultModel(): String = prefs.model.value.ifBlank { _availableModels.value.firstOrNull()?.id.orEmpty() }
+
     private fun applyModel(modelId: String) {
         val previous = _selectedModelId.value
         _selectedModelId.value = modelId
@@ -1318,6 +1331,7 @@ class CodexChatBackend(
         client.rpc("thread/settings/update", buildJsonObject { put("threadId", threadId); put("model", modelId) }).map { }
 
     fun selectEffort(effort: String) {
+        controlsOverridden = true
         _effort.value = effort
         if (rememberChoices) prefs.setEffort(effort)
     }

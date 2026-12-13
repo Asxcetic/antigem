@@ -937,6 +937,7 @@ class MainActivity : ComponentActivity() {
                                                     if (previousViewMode == AppViewMode.TEAMS) AppViewMode.CHAT else previousViewMode
                                             },
                                             onShowChat = {
+                                                ai.antigem.ui.teams.TeamsNav.closeMainChat()
                                                 previousViewMode = currentViewMode
                                                 currentViewMode = AppViewMode.CHAT
                                             }

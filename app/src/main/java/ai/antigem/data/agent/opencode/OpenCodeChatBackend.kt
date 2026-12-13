@@ -568,6 +568,12 @@ class OpenCodeChatBackend(
     /** The provider id of a "provider/model" id. */
     fun providerOf(modelId: String): String = modelId.substringBefore('/')
 
+    /** The model OpenCode uses when no explicit model is chosen (server default, else saved preference). */
+    fun resolvedDefaultModel(): String =
+        defaultModelId?.takeIf { it.isNotBlank() }
+            ?: prefs.model.value.takeIf { it.isNotBlank() }
+            ?: _availableModels.value.firstOrNull()?.id.orEmpty()
+
     fun isModelVisible(modelId: String): Boolean =
         providerOf(modelId) !in prefs.hiddenProviders.value && modelId !in prefs.hiddenModels.value
 

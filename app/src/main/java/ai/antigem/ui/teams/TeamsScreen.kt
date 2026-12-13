@@ -105,19 +105,30 @@ fun TeamsScreen(vm: ChatViewModel, isVisible: Boolean, onClose: () -> Unit, onSh
     }
     val stack = remember { mutableStateListOf<TeamsRoute>(TeamsRoute.Home) }
     val route = stack.lastOrNull() ?: TeamsRoute.Home
+    var closeAfterEdit by remember { mutableStateOf(false) }
     // a page leaves only itself, only while it is on top: a page that closes twice (Delete, then "my team is gone")
     // must not take the page below with it (found 2026-12-05: deleting a team emptied the stack and crashed)
     fun popIf(r: TeamsRoute) { if (stack.size > 1 && stack.last() == r) stack.removeAt(stack.lastIndex) }
     val wanted by TeamsNav.member.collectAsState()
     LaunchedEffect(wanted) {
         val id = wanted ?: return@LaunchedEffect
+        closeAfterEdit = false
         stack.removeAll { it !is TeamsRoute.Home }
         stack.add(TeamsRoute.MemberPage(id))
         TeamsNav.memberShown()
     }
+    val wantedEdit by TeamsNav.editMember.collectAsState()
+    LaunchedEffect(wantedEdit) {
+        val id = wantedEdit ?: return@LaunchedEffect
+        closeAfterEdit = true
+        stack.removeAll { it !is TeamsRoute.Home }
+        stack.add(TeamsRoute.Edit(id))
+        TeamsNav.editMemberShown()
+    }
     val wantedChat by TeamsNav.chat.collectAsState()
     LaunchedEffect(wantedChat) {
         val id = wantedChat ?: return@LaunchedEffect
+        closeAfterEdit = false
         stack.removeAll { it !is TeamsRoute.Home }
         stack.add(TeamsRoute.ChatRoute(id))
         TeamsNav.chatShown()
@@ -125,10 +136,18 @@ fun TeamsScreen(vm: ChatViewModel, isVisible: Boolean, onClose: () -> Unit, onSh
     val wantedTask by TeamsNav.task.collectAsState()
     LaunchedEffect(wantedTask) {
         val id = wantedTask ?: return@LaunchedEffect
+        closeAfterEdit = false
         stack.add(TeamsRoute.TaskRoute(id))
         TeamsNav.taskShown()
     }
-    BackHandler(enabled = isVisible && stack.size > 1) { stack.removeAt(stack.lastIndex) }
+    BackHandler(enabled = isVisible && stack.size > 1) {
+        val leavingDirectEdit = closeAfterEdit && stack.lastOrNull() is TeamsRoute.Edit
+        stack.removeAt(stack.lastIndex)
+        if (leavingDirectEdit) {
+            closeAfterEdit = false
+            onClose()
+        }
+    }
     val scope = rememberCoroutineScope()
     val openChat: (TeamSession) -> Unit = { s ->
         vm.openChatFromOutside(s.nativeChatId, s.agent)
@@ -165,7 +184,12 @@ fun TeamsScreen(vm: ChatViewModel, isVisible: Boolean, onClose: () -> Unit, onSh
                 is TeamsRoute.Edit -> MemberEditor(
                     vm = vm, memberId = r.id, onDone = { created ->
                         popIf(r)
-                        if (r.id == null && created != null) stack.add(TeamsRoute.MemberPage(created))
+                        if (closeAfterEdit) {
+                            closeAfterEdit = false
+                            onClose()
+                        } else if (r.id == null && created != null) {
+                            stack.add(TeamsRoute.MemberPage(created))
+                        }
                     }
                 )
                 TeamsRoute.Settings -> TeamsSettings(vm = vm, onBack = { popIf(r) })
@@ -174,7 +198,7 @@ fun TeamsScreen(vm: ChatViewModel, isVisible: Boolean, onClose: () -> Unit, onSh
                 TeamsRoute.Routines -> RoutinesPage(onBack = { popIf(r) }, onChat = { stack.add(TeamsRoute.ChatRoute(it)) })
                 is TeamsRoute.TeamRoute -> TeamPage(vm = vm, teamId = r.id, isVisible = isVisible, onBack = { popIf(r) },
                     onMember = { stack.add(TeamsRoute.MemberPage(it)) })
-                is TeamsRoute.ChatRoute -> TeamChatPage(chatId = r.id, isVisible = isVisible, onBack = { popIf(r) })
+                is TeamsRoute.ChatRoute -> TeamChatPage(vm = vm, chatId = r.id, isVisible = isVisible, onBack = { popIf(r) })
                 is TeamsRoute.TaskRoute -> TaskPage(vm = vm, taskId = r.id, onBack = { popIf(r) },
                     onTask = { stack.add(TeamsRoute.TaskRoute(it)) },
                     onOpenWork = { sid ->
