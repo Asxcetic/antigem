@@ -859,6 +859,7 @@ class CodexChatBackend(
         charsLoaded.remove(id)
         _conversationError.value = null
         _isLoadingConversation.value = true
+        _isStreaming.value = conv.isRunning
         _pendingApprovals.value = emptyList()
         _queuedMessages.value = emptyList()
         _notice.value = null

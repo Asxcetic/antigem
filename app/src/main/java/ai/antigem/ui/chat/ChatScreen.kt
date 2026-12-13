@@ -996,7 +996,7 @@ fun ChatScreen(
     // Codex's "/" commands that open a screen of the app instead of going to Codex
     val handleCodexCommand: (ai.antigem.data.agent.codex.CodexChatBackend.AppCommand) -> Unit = { cmd ->
         when (cmd) {
-            ai.antigem.data.agent.codex.CodexChatBackend.AppCommand.MODEL_PICKER -> showModelSelector = true
+            ai.antigem.data.agent.codex.CodexChatBackend.AppCommand.MODEL_PICKER -> openChatModelSelector()
             ai.antigem.data.agent.codex.CodexChatBackend.AppCommand.SETTINGS -> { openCodexSettings = true; showSettingsDialog = true }
             ai.antigem.data.agent.codex.CodexChatBackend.AppCommand.MCP -> {
                 codexSettingsPage = ai.antigem.ui.codex.CodexSettingsPage.MCP
@@ -1011,7 +1011,7 @@ fun ChatScreen(
         when (cmd) {
             ai.antigem.data.agent.claude.ClaudeAppCommand.Usage -> showClaudeUsage = true
             ai.antigem.data.agent.claude.ClaudeAppCommand.Context -> showClaudeContext = true
-            ai.antigem.data.agent.claude.ClaudeAppCommand.ModelPicker -> showModelSelector = true
+            ai.antigem.data.agent.claude.ClaudeAppCommand.ModelPicker -> openChatModelSelector()
             ai.antigem.data.agent.claude.ClaudeAppCommand.Mcp -> {
                 claudeSettingsPage = ai.antigem.ui.claude.ClaudeSettingsPage.MCP
                 showSettingsDialog = true
@@ -3309,7 +3309,7 @@ fun ChatScreen(
                                         inputState.setTextAndPlaceCursorAtEnd(before)
                                         focusManager.clearFocus(force = true)
                                         keyboardController?.hide()
-                                        ai.antigem.ui.dsh.runDshAppCommand(item.command) { showModelSelector = true }
+                                        ai.antigem.ui.dsh.runDshAppCommand(item.command, openChatModelSelector)
                                     }
                                     agyContext -> {
                                         inputState.setTextAndPlaceCursorAtEnd(before)
@@ -3784,7 +3784,7 @@ fun ChatScreen(
                     isBackgroundActive = isBackgroundActive,
                     onSendMessage = { text ->
                         // dsh's "/model", "/settings"…: the app's screens
-                        if (attachments.isEmpty() && ai.antigem.ui.dsh.runDshAppCommand(text) { showModelSelector = true }) {
+                        if (attachments.isEmpty() && ai.antigem.ui.dsh.runDshAppCommand(text, openChatModelSelector)) {
                             viewModel.clearDraft(activeDraftKey)
                             inputState.clearText()
                             inputExpanded = false
@@ -3955,6 +3955,7 @@ fun ChatScreen(
             quotas = quotas,
             quotaSummary = quotaSummary,
             isRefreshing = isRefreshingModels,
+            isRunning = isActivelyRunning,
             onRefresh = { viewModel.refreshQuotas(force = true, showToastFeedback = true) },
             onSelectModel = { modelId -> viewModel.selectModel(modelId) },
             onDismiss = { showModelSelector = false }

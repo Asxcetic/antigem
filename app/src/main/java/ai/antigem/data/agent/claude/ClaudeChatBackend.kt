@@ -1264,9 +1264,13 @@ class ClaudeChatBackend(
             "mcp" -> if (arg.isBlank()) ClaudeAppCommand.Mcp else null
             "config" -> if (arg.isBlank()) ClaudeAppCommand.Settings else null
             "clear", "new" -> ClaudeAppCommand.NewChat
-            "model" -> if (arg.isBlank()) ClaudeAppCommand.ModelPicker else {
-                selectModel(arg)
-                ClaudeAppCommand.Done(L.agent.claudeChatBackend.modelSetToArg(arg))
+            "model" -> when {
+                arg.isBlank() -> ClaudeAppCommand.ModelPicker
+                _isTurnActive.value -> ClaudeAppCommand.Done("Wait for the reply to finish or stop it to switch models")
+                else -> {
+                    selectModel(arg)
+                    ClaudeAppCommand.Done(L.agent.claudeChatBackend.modelSetToArg(arg))
+                }
             }
             "effort" -> when {
                 arg.isBlank() -> ClaudeAppCommand.ModelPicker

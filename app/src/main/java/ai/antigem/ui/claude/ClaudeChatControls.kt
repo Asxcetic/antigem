@@ -284,6 +284,7 @@ fun ClaudeModelSheet(
     val models by backend.modelInfos.collectAsState()
     val fallback by backend.availableModels.collectAsState()
     val selected by backend.selectedModelId.collectAsState()
+    val isRunning by backend.isCurrentChatActivelyRunning.collectAsState()
     val active by backend.activeModel.collectAsState()
     val effort by backend.effort.collectAsState()
     val thinking by backend.thinkingEnabled.collectAsState()
@@ -414,8 +415,16 @@ fun ClaudeModelSheet(
                 val isSel = value == selected
                 Surface(
                     onClick = {
-                        backend.selectModel(value)
-                        onDismiss()
+                        if (isRunning) {
+                            android.widget.Toast.makeText(
+                                context,
+                                "Wait for the reply to finish or stop it to switch models",
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            backend.selectModel(value)
+                            onDismiss()
+                        }
                     },
                     enabled = groupControl == null,
                     shape = RoundedCornerShape(14.dp),

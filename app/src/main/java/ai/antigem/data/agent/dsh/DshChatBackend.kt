@@ -703,6 +703,7 @@ class DshChatBackend(
         wantedId = id
         _conversationError.value = null
         _isLoadingConversation.value = true
+        _isStreaming.value = conv.isRunning
         _pendingApprovals.value = emptyList()
         _queuedMessages.value = emptyList()
         _messages.value = emptyList()
