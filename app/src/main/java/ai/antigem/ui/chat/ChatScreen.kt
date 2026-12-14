@@ -3892,7 +3892,7 @@ fun ChatScreen(
                         if (appCmd != null) {
                             handleClaudeCommand(appCmd)
                         } else {
-                            viewModel.sendMessage(text)
+                            if (!viewModel.sendMessage(text)) return@ChatInputBar
                             userSentMessageTrigger++
                         }
                         viewModel.clearDraft(activeDraftKey)
@@ -3916,6 +3916,7 @@ fun ChatScreen(
                     voiceNotesEnabled = isAgyChat,
                     cascadeId = activeConversationKey,
                     focusRequester = chatInputFocusRequester,
+                    messageQueue = viewModel.messageQueue,
                     queuedMessages = queuedMessages,
                     onSendQueuedNow = { viewModel.sendQueuedNow(it) },
                     onDeleteQueued = { viewModel.deleteQueued(it) },
