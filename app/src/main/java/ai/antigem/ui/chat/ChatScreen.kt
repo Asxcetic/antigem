@@ -3934,7 +3934,6 @@ fun ChatScreen(
     if (!isInFloatingWindow) {
         ai.antigem.ui.teams.TeamsMainOverlays(
             vm = viewModel,
-            selectedAgent = currentConv?.agent ?: newChatAgent,
             currentChatId = currentConv?.id
         )
     }
