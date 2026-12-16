@@ -3,7 +3,7 @@
   "version_name": "2.0.9",
   "min_supported_version_code": 2,
   "changelog": [
-    "This is the final update for AntiGem v2: development is now shifting to AntiGem v3 (alpha testing starting soon), and the next update will go straight to v3"
+    "This is the final update for AntiGem v2: development is now shifting to AntiGem v3 (alpha testing starting soon), and the next update will go straight to v3",
     "Queue follow-up messages while any agent is replying. Edit, reorder or remove messages, pause the queue, or send each one manually",
     "In Settings → Agents → Message queue, choose how long to wait before sending the next message and whether to keep queued messages and attachments after a restart. Restored queues start paused for review",
     "Use Read aloud on a chat reply or selected text. Pause, resume, stop, or change the playback speed from 0.5× to 2×",
