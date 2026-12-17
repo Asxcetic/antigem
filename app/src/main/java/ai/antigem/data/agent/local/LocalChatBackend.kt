@@ -1,6 +1,7 @@
 package ai.antigem.data.agent.local
 
 import android.app.Application
+import android.os.FileObserver
 import android.util.Log
 import ai.antigem.data.agent.AgentChatBackend
 import ai.antigem.data.agent.ChatSessionStore
@@ -104,6 +105,8 @@ class LocalChatBackend(
     @Volatile private var live: ChatMessage? = null
     /** The chat whose answer (or compaction) is running; the engine does one at a time. */
     @Volatile private var streamingId: String? = null
+    private var dirObserver: FileObserver? = null
+    private var reloadDebounceJob: Job? = null
 
     /** "Working" (Stop button, spinner) only for the chat on screen, like the other agents. */
     private fun syncStreaming() {
@@ -116,11 +119,57 @@ class LocalChatBackend(
 
     fun start() {
         reloadList()
+        startDirectoryObserver()
         refreshModels()
     }
 
     fun stop() {
+        stopDirectoryObserver()
         stopStreaming()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun startDirectoryObserver() {
+        if (dirObserver != null) return
+        val mask = FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO or FileObserver.DELETE or FileObserver.MOVED_FROM
+        val observer = object : FileObserver(chats.directory.path, mask) {
+            override fun onEvent(event: Int, path: String?) {
+                if (path == null || !path.endsWith(".json") || path.startsWith(".")) return
+                scheduleExternalReload()
+            }
+        }
+        runCatching {
+            observer.startWatching()
+            dirObserver = observer
+        }.onFailure {
+            Log.w(TAG, "local_chats FileObserver failed: ${it.message}")
+        }
+    }
+
+    private fun stopDirectoryObserver() {
+        reloadDebounceJob?.cancel()
+        reloadDebounceJob = null
+        runCatching { dirObserver?.stopWatching() }
+        dirObserver = null
+    }
+
+    private fun scheduleExternalReload() {
+        reloadDebounceJob?.cancel()
+        reloadDebounceJob = backendScope.launch(Dispatchers.IO) {
+            delay(250)
+            _conversations.value = chats.list().map { it.toConversation() }
+            val activeId = openId
+            if (activeId != null && streamingId != activeId) {
+                val latest = chats.load(activeId)
+                if (latest != null && (chat == null || latest.updatedAt != chat?.updatedAt || latest.messages.size != chat?.messages?.size)) {
+                    if (openId == activeId) {
+                        chat = latest
+                        store.currentConversation.value = latest.toConversation()
+                        emit()
+                    }
+                }
+            }
+        }
     }
 
     /** Leaves the chat on screen (another agent's chat opens). */
@@ -142,7 +191,11 @@ class LocalChatBackend(
 
     private fun LocalChat.toConversation() = Conversation(
         id = id, title = title, modelId = modelId, sessionId = id, createdAt = createdAt, updatedAt = updatedAt,
-        agent = AgentKind.LOCAL, archived = archived
+        agent = AgentKind.LOCAL, archived = archived,
+        parentConversationId = parentConversationId?.takeIf { it.isNotBlank() },
+        subagentRole = subagentRole?.takeIf { it.isNotBlank() },
+        subagentTypeName = subagentTypeName?.takeIf { it.isNotBlank() },
+        readOnly = readOnly
     )
 
     /** Asks the bridge which models are downloaded. */
@@ -231,12 +284,19 @@ class LocalChatBackend(
     }
 
     override fun deleteConversation(id: String) {
+        val gone = HashSet<String>().apply { add(id) }
+        var added = true
+        while (added) {
+            added = _conversations.value.any { c -> c.parentConversationId in gone && gone.add(c.id) }
+        }
         backendScope.launch(Dispatchers.IO) {
-            chats.delete(id)
-            LocalLlmEngine.forget(id)
+            gone.forEach { target ->
+                chats.delete(target)
+                LocalLlmEngine.forget(target)
+            }
             reloadList()
         }
-        if (openId == id) startNewChat()
+        if (openId in gone) startNewChat()
     }
 
     override fun forkConversation(id: String) {

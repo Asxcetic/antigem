@@ -38,7 +38,12 @@ data class LocalChat(
     val archived: Boolean = false,
     val messages: List<LocalMessage> = emptyList(),
     /** Tokens the model's conversation held after the last answer (0 = not known yet). */
-    val lastTokens: Int = 0
+    val lastTokens: Int = 0,
+    /** Optional parent chat ID for nested subagent/command runs (e.g. Bridger). */
+    val parentConversationId: String? = null,
+    val subagentRole: String? = null,
+    val subagentTypeName: String? = null,
+    val readOnly: Boolean = false
 ) {
     /** Index of the last compaction summary, or -1. */
     val summaryIndex: Int get() = messages.indexOfLast { it.role == "summary" }
@@ -53,7 +58,8 @@ data class LocalChat(
 
 /** Local chats, one JSON file each in the app's private files (nothing leaves the phone). */
 class LocalChatStore(context: Context) {
-    private val dir = File(context.applicationContext.filesDir, "local_chats").apply { mkdirs() }
+    val directory: File = File(context.applicationContext.filesDir, "local_chats").apply { mkdirs() }
+    private val dir = directory
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     private fun file(id: String) = File(dir, id.replace(Regex("[^A-Za-z0-9_.-]"), "_") + ".json")
