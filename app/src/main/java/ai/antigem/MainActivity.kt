@@ -1393,6 +1393,40 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        triggerBridgerAutoRestartOnOpen()
+    }
+
+    /**
+     * When AntiGem is launched cold or reopened from background, invoke Bridger's
+     * idempotent --on-app-open hook if installed (respects BRIDGER_AUTO_RESTART_ON_OPEN
+     * in ~/.antigem_bridge/.env and a built-in cooldown).
+     */
+    private fun triggerBridgerAutoRestartOnOpen() {
+        val appCtx = applicationContext
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val home = java.io.File(appCtx.filesDir, "home")
+                val script = java.io.File(home, ".antigem_bridge/bridger_autostart.sh")
+                if (!script.isFile) return@launch
+                val bash = java.io.File(appCtx.filesDir, "usr/bin/bash").takeIf { it.canExecute() }?.absolutePath ?: "/system/bin/sh"
+                val pb = ProcessBuilder(bash, script.absolutePath, "--on-app-open")
+                pb.directory(home)
+                val env = pb.environment()
+                env["HOME"] = home.absolutePath
+                val usrBin = java.io.File(appCtx.filesDir, "usr/bin").absolutePath
+                env["PATH"] = "$usrBin:${env["PATH"] ?: "/system/bin:/bin"}"
+                env["PREFIX"] = java.io.File(appCtx.filesDir, "usr").absolutePath
+                env["TMPDIR"] = java.io.File(appCtx.filesDir, "usr/tmp").absolutePath
+                pb.redirectErrorStream(true)
+                pb.start()
+            }.onFailure { e ->
+                android.util.Log.w("MainActivity", "Bridger on-app-open hook skipped: ${e.message}")
+            }
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         instanceRef = java.lang.ref.WeakReference(this)
